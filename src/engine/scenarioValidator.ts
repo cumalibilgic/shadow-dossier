@@ -139,7 +139,7 @@ export function validateScenario(raw: unknown, knownSources: string[] = [], draf
     if (v === undefined) return undefined;
     if (isObject(v) && depth < LIMITS.depth) {
       const keys = Object.keys(v).sort().join();
-      if (keys === 'equals,setting') return { setting: String(v.setting), equals: settingValue(v.setting, v.equals, path) };
+      if (keys === 'equals,setting') return { setting: typeof v.setting === 'string' ? v.setting : '', equals: settingValue(v.setting, v.equals, path) };
       if (keys === 'not') {
         const inner = condition(v.not, `${path}.not`, depth + 1);
         if (inner) return { not: inner };
@@ -200,7 +200,7 @@ export function validateScenario(raw: unknown, knownSources: string[] = [], draf
     if (!time) err(`${p}.time`, 'Needs a time such as 09:05.', '09:05 gibi bir saat gerekli.');
     else if (time < lastTime) err(`${p}.time`, 'Events must be in time order.', 'Olaylar zaman sırasında olmalı.');
     lastTime = time || lastTime;
-    const set = isObject(e.set) ? { setting: String(e.set.setting), value: settingValue(e.set.setting, e.set.value, `${p}.set`) } : undefined;
+    const set = isObject(e.set) ? { setting: typeof e.set.setting === 'string' ? e.set.setting : '', value: settingValue(e.set.setting, e.set.value, `${p}.set`) } : undefined;
     const event = clean({
       id: id(e.id, `${p}.id`), time, kind: oneOf(e.kind, EVENT_KINDS, `${p}.kind`), title: text(e.title, `${p}.title`), detail: text(e.detail ?? '', `${p}.detail`, false),
       node: e.node === undefined ? undefined : ref(e.node, nodeIds, `${p}.node`, NODE),

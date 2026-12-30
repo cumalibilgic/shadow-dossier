@@ -112,6 +112,11 @@ describe('stricter import rules', () => {
     expect(found?.message.en).toContain(message);
     expect(found?.message.tr).toBeTruthy();
   });
+  it('survive values nested thousands of levels deep', () => {
+    const nested = JSON.parse('['.repeat(100_000) + ']'.repeat(100_000));
+    expect(errors((s) => (s.events[0].when = { setting: nested, equals: true })).length).toBeGreaterThan(0);
+    expect(errors((s) => (s.events[1].set = { setting: nested, value: 'off' })).length).toBeGreaterThan(0);
+  });
   it('never repeat long values from the file in a message', () => {
     const [e] = errors((s) => (s.edges[0].to = 'x'.repeat(5000)));
     expect(e.message.en.length).toBeLessThan(160);
