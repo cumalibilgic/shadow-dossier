@@ -1,0 +1,84 @@
+import { useApp } from '../../AppContext';
+import { InlineGlyph, InlineStatus, kindLabel } from '../../components/icons';
+import { SourceList } from '../../components/SourceList';
+import { statusText } from '../../engine/comparisonEngine';
+import type { Moment } from '../../engine/eventEngine';
+import { edgeSettings, nodeView } from '../../engine/scenarioEngine';
+import { settingLabel, valueLabel } from '../../engine/text';
+import type { Edge, Scenario } from '../../engine/types';
+import { EvidenceCard } from '../evidence/EvidenceCard';
+import type { Selection } from './Graph';
+import { DataList } from './GraphExtras';
+
+interface Props { scenario: Scenario; moment: Moment; selected: Selection; onSelect: (s: Selection | null) => void; onSettings: () => void }
+
+export function DetailPanel({ scenario, moment, selected, onSelect, onSettings }: Props) {
+  const { t, tx, lang } = useApp();
+  const label = (id: string) => tx(scenario.nodes.find((n) => n.id === id)!.label);
+  const settingsBlock = (ids: string[]) => (
+    <section>
+      <h3>{t('Related settings', 'İlgili ayarlar')}</h3>
+      {ids.length ? (
+        <>
+          <ul className="plain">{ids.map((id) => <li key={id}>{settingLabel(scenario, id, lang)}: <b>{valueLabel(scenario, id, moment.settings[id], lang)}</b></li>)}</ul>
+          <button className="linklike" onClick={onSettings}>{t('Change a setting', 'Bir ayarı değiştir')}</button>
+        </>
+      ) : <p className="muted">{t('No setting affects this.', 'Bunu etkileyen bir ayar yok.')}</p>}
+    </section>
+  );
+
+  if (selected.kind === 'edge') {
+    const edge = scenario.edges.find((e) => e.id === selected.id);
+    if (!edge) return null;
+    const state = moment.edges[edge.id];
+    return (
+      <div className="detail">
+        <p className="kicker">{t('Connection', 'Bağlantı')}</p>
+        <h2>{tx(edge.label)}</h2>
+        <p>
+          <button className="linklike" onClick={() => onSelect({ kind: 'node', id: edge.from })}>{label(edge.from)}</button> → <button className="linklike" onClick={() => onSelect({ kind: 'node', id: edge.to })}>{label(edge.to)}</button>
+        </p>
+        <p><InlineStatus status={state.status} /> {statusText(state.status, lang)}</p>
+        {edge.note && <p>{tx(edge.note)}</p>}
+        <section><h3>{t('Carries now', 'Şu an taşıyabildiği')}</h3><DataList scenario={scenario} items={state.carries} /></section>
+        {settingsBlock(edgeSettings(edge))}
+      </div>
+    );
+  }
+
+  const node = scenario.nodes.find((n) => n.id === selected.id);
+  if (!node) return null;
+  const view = nodeView(scenario, node.id, moment.settings);
+  const keeps = moment.persistent.filter((x) => x.node === node.id);
+  const handles = moment.transient.filter((x) => x.node === node.id);
+  const evidence = scenario.evidence.filter((e) => e.node === node.id);
+  const connections = (edges: Edge[], other: 'from' | 'to') =>
+    edges.length ? (
+      <ul className="plain">
+        {edges.map((e) => <li key={e.id}><InlineStatus status={moment.edges[e.id].status} /> <button className="linklike" onClick={() => onSelect({ kind: 'edge', id: e.id })}>{label(e[other])}: {tx(e.label)}</button></li>)}
+      </ul>
+    ) : <p className="muted">{t('None', 'Yok')}</p>;
+  const typed = (x: { type: string; readable: boolean }) => {
+    const type = scenario.dataTypes.find((d) => d.id === x.type)!;
+    return <><InlineGlyph glyph={type.glyph} readable={x.readable} /> {tx(type.label)}{!x.readable && <span className="muted"> · {t('unreadable copy', 'okunamayan kopya')}</span>}</>;
+  };
+
+  return (
+    <div className="detail">
+      <p className="kicker">{kindLabel(node.kind, lang)}</p>
+      <h2>{tx(node.label)}</h2>
+      <p>{tx(node.role)}</p>
+      {evidence.length > 0 && <section><h3>{t('Evidence here', 'Buradaki kanıtlar')}</h3><div className="stack">{evidence.map((e) => <EvidenceCard key={e.id} scenario={scenario} evidence={e} />)}</div></section>}
+      <section><h3>{t('Can receive', 'Alabildiği veriler')}</h3><DataList scenario={scenario} items={view.access} /></section>
+      <section>
+        <h3>{t('Keeps after this moment', 'Bu andan sonra da sakladığı')}</h3>
+        {keeps.length ? <ul className="data-list">{keeps.map((k, i) => <li key={i}>{typed(k)}</li>)}</ul> : <p className="muted">{t('Nothing so far', 'Şimdilik hiçbir şey')}</p>}
+        {handles.length > 0 && <><h3>{t('Handles only for this moment', 'Yalnızca şu an işlediği')}</h3><ul className="data-list">{handles.map((k, i) => <li key={i}>{typed(k)}</li>)}</ul></>}
+      </section>
+      <section><h3>{t('Incoming', 'Gelen bağlantılar')}</h3>{connections(view.incoming, 'from')}</section>
+      <section><h3>{t('Outgoing', 'Giden bağlantılar')}</h3>{connections(view.outgoing, 'to')}</section>
+      {settingsBlock(view.settings)}
+      <section><h3>{t('Sources', 'Kaynaklar')}</h3><SourceList refs={node.sources?.length ? node.sources : scenario.sources} /></section>
+    </div>
+  );
+}
