@@ -100,6 +100,8 @@ button:disabled { opacity: .5; cursor: default; }
 select, input:not([type='range'], [type='checkbox']), textarea { width: 100%; min-height: 2.5rem; padding: .4rem .6rem; border: 1px solid var(--line); border-radius: var(--radius); background: var(--ink); }
 textarea { resize: vertical; }
 input[type='range'], input[type='checkbox'] { accent-color: var(--cyan); }
+input[type='range']::-moz-range-track { height: .4rem; border-radius: 1rem; background: var(--edge); }
+input[type='range']::-moz-range-progress { height: .4rem; border-radius: 1rem; background: var(--cyan); }
 .actions { display: flex; flex-wrap: wrap; gap: .6rem; align-items: center; }
 .actions select { width: auto; max-width: 100%; }
 
