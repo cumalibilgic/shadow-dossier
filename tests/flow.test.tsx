@@ -121,6 +121,65 @@ it('imports a case with a taken id as a copy', async () => {
   expect(custom.map((c: any) => [c.id, c.title])).toEqual([['my-case', 'Mine'], ['my-case-2', 'Theirs']]);
 });
 
+it('guides the investigation, and stops when asked to', async () => {
+  await go('#/case/invisible-trace/universe');
+  const guide = () => document.querySelector('.guide');
+  expect(guide()!.textContent).toContain('Numbered tags on the map mark evidence');
+  await go('#/case/invisible-trace/board');
+  for (let i = 0; i < 6; i++) await click('Examine');
+  expect(guide()!.textContent).toContain('connect each one');
+  await connect('E2', 'H3');
+  expect(guide()!.textContent).toContain('choose it as your conclusion');
+  await click('This is my conclusion', card('H3'));
+  expect(guide()!.textContent).toContain('does not carry this conclusion');
+  await connect('E6', 'H3');
+  await click('This is my conclusion', card('H3'));
+  expect(guide()!.textContent).toContain('Solved');
+  await click('Hide tips');
+  expect(guide()).toBeNull();
+  expect(JSON.parse(localStorage.getItem(STORAGE_KEY)!).hints).toBe(false);
+});
+
+it('never drops keyboard focus while connecting cards', async () => {
+  await go('#/case/invisible-trace/board');
+  for (let i = 0; i < 6; i++) await click('Examine');
+  const press = async (label: string, within: ParentNode) => {
+    button(label, within).focus();
+    await click(label, within);
+    expect(document.activeElement, label).not.toBe(document.body);
+  };
+  await press('Connect', card('E2'));
+  await press('Stop connecting', card('E2'));
+  await press('Connect', card('E2'));
+  await press('Connect here', card('H3'));
+  await press('Remove link', card('H3'));
+  expect(document.activeElement).toBe(card('H3').querySelector('h3'));
+  await connect('E2', 'H3');
+  await press('This is my conclusion', card('H3'));
+  expect(document.activeElement!.textContent).toBe('Not proven yet');
+});
+
+it('clears all progress but keeps cases built in the studio', async () => {
+  await go('#/studio');
+  await click('Save');
+  await go('#/case/invisible-trace/board');
+  await click('Examine');
+  await go('#/');
+  expect(text()).toContain('Continue investigation');
+  window.confirm = () => true;
+  await click('Clear all progress');
+  const saved = JSON.parse(localStorage.getItem(STORAGE_KEY)!);
+  expect([saved.cases, saved.custom.length]).toEqual([{}, 1]);
+  expect(text()).toContain('Start investigation');
+});
+
+it('names the part of the draft that needs fixing', async () => {
+  await go('#/studio');
+  await type('');
+  expect(document.querySelector('.errors')!.textContent).toContain('Case name.');
+  expect(button('Save').hasAttribute('disabled')).toBe(true);
+});
+
 it('handles an unknown case address', async () => {
   await go('#/case/%E0%A4%A/universe');
   expect(text()).toContain('No such case');
