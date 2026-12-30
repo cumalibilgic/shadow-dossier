@@ -1,0 +1,190 @@
+import { useEffect, useId, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
+import { useApp, useMedia } from '../../AppContext';
+import { DataGlyph, kindLabel, NodeShape, StatusMark } from '../../components/icons';
+import { statusText } from '../../engine/comparisonEngine';
+import type { Moment } from '../../engine/eventEngine';
+import { nodeView } from '../../engine/scenarioEngine';
+import type { Scenario } from '../../engine/types';
+import { edgePath, place } from './geometry';
+
+export interface Selection { kind: 'node' | 'edge'; id: string }
+
+interface Props {
+  scenario: Scenario;
+  moment: Moment;
+  selected?: Selection | null;
+  onSelect?: (s: Selection | null) => void;
+  highlight?: { edge?: string; node?: string } | null;
+  /** Evidence cards still waiting to be examined, per node. */
+  waiting?: Record<string, number>;
+  label: string;
+  compact?: boolean;
+}
+
+export function Graph({ scenario, moment, selected, onSelect, highlight, waiting = {}, label, compact }: Props) {
+  const { t, tx, lang, motion } = useApp();
+  const narrow = useMedia('(max-width: 760px)');
+  const portrait = narrow && !compact;
+  const { x: left, y: top, W, H } = bounds(scenario, portrait);
+  const [view, setView] = useState({ k: 1, x: 0, y: 0 });
+  const svg = useRef<SVGSVGElement>(null);
+  const drag = useRef<{ x: number; y: number; moved: boolean } | null>(null);
+  const [hover, setHover] = useState<string | null>(null);
+  const uid = useId();
+  const nodes = new Map(scenario.nodes.map((n) => [n.id, n]));
+  const glyphs = new Map(scenario.dataTypes.map((d) => [d.id, d.glyph]));
+  const interactive = !!onSelect;
+  const currentEvent = moment.current?.occurred ? scenario.events[moment.cursor] : undefined;
+
+  const zoom = (factor: number) =>
+    setView((v) => {
+      const k = Math.min(3, Math.max(1, v.k * factor));
+      return clampView({ k, x: W / 2 - ((W / 2 - v.x) / v.k) * k, y: H / 2 - ((H / 2 - v.y) / v.k) * k }, W, H);
+    });
+
+  // React attaches wheel listeners as passive, so page scrolling could not be held back.
+  useEffect(() => {
+    const el = svg.current;
+    if (!el || compact) return;
+    const wheel = (e: WheelEvent) => {
+      if (!e.ctrlKey && !e.metaKey) return;
+      e.preventDefault();
+      zoom(e.deltaY < 0 ? 1.15 : 1 / 1.15);
+    };
+    el.addEventListener('wheel', wheel, { passive: false });
+    return () => el.removeEventListener('wheel', wheel);
+  });
+
+  const down = (e: PointerEvent) => {
+    if (!compact && view.k > 1) drag.current = { x: e.clientX, y: e.clientY, moved: false };
+  };
+  const move = (e: PointerEvent<SVGSVGElement>) => {
+    const d = drag.current;
+    if (!d) return;
+    const dx = e.clientX - d.x;
+    const dy = e.clientY - d.y;
+    if (!d.moved && Math.hypot(dx, dy) < 5) return;
+    if (!d.moved) e.currentTarget.setPointerCapture(e.pointerId);
+    drag.current = { x: e.clientX, y: e.clientY, moved: true };
+    const scale = W / e.currentTarget.getBoundingClientRect().width;
+    setView((v) => clampView({ ...v, x: v.x + dx * scale, y: v.y + dy * scale }, W, H));
+  };
+  const choose = (s: Selection) => () => onSelect?.(selected?.id === s.id && selected.kind === s.kind ? null : s);
+  const pressable = (s: Selection, name: string) =>
+    interactive
+      ? {
+          role: 'button', tabIndex: 0, 'aria-label': name, 'aria-pressed': selected?.kind === s.kind && selected.id === s.id,
+          onClick: choose(s),
+          onKeyDown: (e: KeyboardEvent) => {
+            if (e.key !== 'Enter' && e.key !== ' ') return;
+            e.preventDefault();
+            choose(s)();
+          },
+        }
+      : {};
+
+  return (
+    <div className={`graph${compact ? ' compact' : ''}`}>
+      <svg ref={svg} viewBox={`0 0 ${W} ${H}`} role={interactive ? 'group' : 'img'} aria-label={label}
+        style={{ touchAction: view.k > 1 ? 'none' : 'pan-y', cursor: view.k > 1 ? 'grab' : undefined }}
+        onPointerDown={down} onPointerMove={move} onPointerUp={() => (drag.current = null)} onPointerCancel={() => (drag.current = null)}>
+        <defs><radialGradient id={`${uid}now`}><stop offset="0" stopColor="var(--cyan)" stopOpacity=".34" /><stop offset="1" stopColor="var(--cyan)" stopOpacity="0" /></radialGradient></defs>
+        <g transform={`translate(${view.x} ${view.y}) scale(${view.k}) translate(${-left} ${-top})`}>
+          {/* One ring for every kind of data the node can read under the current settings. */}
+          <g className="rings" aria-hidden="true">
+            {scenario.nodes.map((n) => {
+              const p = place(n, portrait);
+              const readable = nodeView(scenario, n.id, moment.settings).access.filter((a) => a.readable).length;
+              return Array.from({ length: readable }, (_, i) => <circle key={`${n.id}${i}`} cx={p.x} cy={p.y} r={58 + i * 15} opacity={0.5 - i * 0.12} />);
+            })}
+          </g>
+          {scenario.edges.map((edge) => {
+            const state = moment.edges[edge.id];
+            const from = nodes.get(edge.from)!;
+            const to = nodes.get(edge.to)!;
+            const path = edgePath(edge, from, to, portrait);
+            const mid = path.at(0.5);
+            const tip = path.at(0.86);
+            const isSelected = selected?.kind === 'edge' && selected.id === edge.id;
+            const lit = isSelected || highlight?.edge === edge.id;
+            const flowing = state.open && state.uses > 0;
+            const showLabel = !compact && (lit || state.current || hover === edge.id);
+            const name = `${tx(from.label)} → ${tx(to.label)}: ${tx(edge.label)}, ${statusText(state.status, lang)}`;
+            return (
+              <g key={edge.id} className={`edge ${state.status}${flowing ? ' used' : ''}${state.current ? ' current' : ''}${lit ? ' lit' : ''}`}
+                onPointerEnter={() => setHover(edge.id)} onPointerLeave={() => setHover(null)}
+                {...pressable({ kind: 'edge', id: edge.id }, name)}>
+                <path className="halo" d={path.d} />
+                <path className="core" d={path.d} />
+                {state.open && <path className="tip" d="M-7-6 3 0-7 6" transform={`translate(${tip.x} ${tip.y}) rotate(${path.angle(0.86)})`} />}
+                {flowing && state.carries.flatMap((c, i) => {
+                  const count = state.current ? 2 : 1;
+                  const duration = (state.current ? 2.2 : 6) * Math.max(0.7, path.length / 300);
+                  return Array.from({ length: count }, (_, j) => {
+                    const phase = (i / state.carries.length + j / count + 0.1) % 1;
+                    const still = path.at(0.2 + phase * 0.55);
+                    return (
+                      <g key={`${c.type}${j}${motion}`} className="particle" transform={motion ? undefined : `translate(${still.x} ${still.y})`}>
+                        <g transform={`scale(${state.current ? 1.15 : 0.78})`}><DataGlyph glyph={glyphs.get(c.type)!} readable={c.readable} /></g>
+                        {motion && <animateMotion dur={`${duration}s`} begin={`${-phase * duration}s`} repeatCount="indefinite" path={path.d} />}
+                      </g>
+                    );
+                  });
+                })}
+                <g transform={`translate(${mid.x} ${mid.y})`}>
+                  <StatusMark status={state.status} />
+                  {showLabel && <text className="edge-label" y={-19}>{tx(edge.label)}</text>}
+                </g>
+                {interactive && <path className="hit" d={path.d} />}
+              </g>
+            );
+          })}
+          {scenario.nodes.map((n) => {
+            const p = place(n, portrait);
+            const active = currentEvent && (currentEvent.node === n.id || scenario.edges.some((e) => e.id === currentEvent.edge && e.to === n.id));
+            const keeps = [...new Map(moment.persistent.filter((x) => x.node === n.id).map((x) => [`${x.type}${x.readable}`, x])).values()];
+            const count = waiting[n.id] ?? 0;
+            const name = [tx(n.label), kindLabel(n.kind, lang), keeps.length ? t(`keeps ${keeps.length} kind(s) of data`, `${keeps.length} tür veri saklıyor`) : '', count ? t(`${count} evidence card(s) to examine`, `incelenecek ${count} kanıt kartı`) : ''].filter(Boolean).join(', ');
+            const on = (selected?.kind === 'node' && selected.id === n.id) || highlight?.node === n.id;
+            return (
+              <g key={n.id} className={`node ${n.kind}${on ? ' lit' : ''}`} transform={`translate(${p.x} ${p.y})`} {...pressable({ kind: 'node', id: n.id }, name)}>
+                {active && <circle r="92" fill={`url(#${uid}now)`} />}
+                <circle className="focus-ring" r="48" />
+                <NodeShape kind={n.kind} />
+                {keeps.length > 0 && (
+                  <g className="shelf" transform="translate(0 -54)">
+                    <path d={`M${-keeps.length * 11} 11h${keeps.length * 22}`} />
+                    {keeps.map((k, i) => <g key={i} transform={`translate(${(i - (keeps.length - 1) / 2) * 21} 0)`}><DataGlyph glyph={glyphs.get(k.type)!} readable={k.readable} /></g>)}
+                  </g>
+                )}
+                {count > 0 && <g className="tag" transform="translate(34 -30)"><path d="M-11-12h16l9 12-9 12h-16z" /><text x="-1" y="5.5">{count}</text></g>}
+                <text className="node-label" y="60">{tx(n.label)}</text>
+              </g>
+            );
+          })}
+        </g>
+      </svg>
+      {!compact && (
+        <div className="zoom" role="group" aria-label={t('Zoom', 'Yakınlaştırma')}>
+          <button onClick={() => zoom(1.35)} disabled={view.k >= 3} aria-label={t('Zoom in', 'Yakınlaştır')}>+</button>
+          <button onClick={() => zoom(1 / 1.35)} disabled={view.k <= 1} aria-label={t('Zoom out', 'Uzaklaştır')}>−</button>
+          {view.k > 1 && <button onClick={() => setView({ k: 1, x: 0, y: 0 })}>{t('Fit', 'Sığdır')}</button>}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** The area the nodes occupy, with room for labels, shelves and curves. */
+function bounds(scenario: Scenario, portrait: boolean) {
+  const points = scenario.nodes.map((n) => place(n, portrait));
+  const xs = points.map((p) => p.x);
+  const ys = points.map((p) => p.y);
+  const x = Math.min(...xs) - 85;
+  const y = Math.min(...ys) - 82;
+  return { x, y, W: Math.max(500, Math.max(...xs) + 85 - x), H: Math.max(320, Math.max(...ys) + 82 - y) };
+}
+
+function clampView(v: { k: number; x: number; y: number }, W: number, H: number) {
+  return { k: v.k, x: Math.min(0, Math.max(W * (1 - v.k), v.x)), y: Math.min(0, Math.max(H * (1 - v.k), v.y)) };
+}
