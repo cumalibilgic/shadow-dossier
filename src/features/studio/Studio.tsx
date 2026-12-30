@@ -10,7 +10,7 @@ import { LIMITS, parseScenario, validateScenario, type ValidationError } from '.
 import { valueLabel } from '../../engine/text';
 import { EVENT_KINDS, GLYPHS, NODE_KINDS, PROTECTIONS, type Condition, type EventKind, type Glyph, type Scenario, type Setting, type Text } from '../../engine/types';
 import { Graph } from '../graph/Graph';
-import { blankCase, editText, isSimple, nextId, tidy, uniqueCaseId } from './draft';
+import { blankCase, editText, isSimple, nextId, problemsIn, tidy, uniqueCaseId } from './draft';
 
 type ListKey = 'nodes' | 'dataTypes' | 'settings' | 'edges' | 'events' | 'evidence' | 'hypotheses';
 
@@ -98,11 +98,29 @@ export function Studio() {
   const eventName: Record<EventKind, string> = { user: t('Someone acts', 'Biri bir şey yapar'), setting: t('A setting changes', 'Ayar değişir'), local: t('Inside the device', 'Cihazın içinde'), transfer: t('Data is sent', 'Veri gönderilir'), process: t('Data is processed', 'Veri işlenir'), store: t('Data is stored', 'Veri saklanır') };
   const canAct = draft.nodes.length > 1 && draft.dataTypes.length > 0;
 
+  const problems = result.ok ? [] : result.errors;
+  const badge = (part: string) => {
+    const n = problemsIn(problems, part);
+    return n > 0 && <span className="problem-count">{t(`${n} to fix`, `${n} sorun`)}</span>;
+  };
+  const partNames: Record<string, string> = {
+    title: t('Case name', 'Vaka adı'), question: t('Question to solve', 'Çözülecek soru'), description: t('Short story', 'Kısa hikâye'), topic: t('Topic', 'Konu'), minutes: t('Minutes to solve', 'Çözüm süresi (dk)'), difficulty: t('Difficulty', 'Zorluk'),
+    nodes: t('Nodes', 'Düğümler'), dataTypes: t('Data types', 'Veri türleri'), settings: t('Settings', 'Ayarlar'), edges: t('Connections', 'Bağlantılar'), events: t('Events', 'Olaylar'), evidence: t('Evidence', 'Kanıtlar'), hypotheses: t('Explanations', 'Açıklamalar'),
+    outcomes: t('Outcomes', 'İşlevler'), relations: t('Card relations', 'Kart ilişkileri'), sources: t('Sources', 'Kaynaklar'),
+  };
+  /** “events[2].title” as “Events, 3: The app is opened”. */
+  const placeOf = (path: string): string => {
+    const [, key, index] = /^(\w+)(?:\[(\d+)\])?/.exec(path) ?? [];
+    const item = index === undefined ? undefined : (draft[key as ListKey] as { label?: Text; title?: Text; statement?: Text }[] | undefined)?.[Number(index)];
+    const name = item && tx(item.label ?? item.title ?? item.statement ?? '');
+    return `${partNames[key] ?? key}${index === undefined ? '' : `, ${Number(index) + 1}`}${name ? `: ${name}` : ''}`;
+  };
+
   const section = (title: string, key: ListKey, onAdd: () => void, items: { id: string; name: string; body: ReactNode }[], canAdd = true) => (
     <details className="studio-section">
-      <summary>{title} <span className="muted">{items.length}</span></summary>
-      {items.map((i) => (
-        <details key={i.id} className="studio-item"><summary>{i.name || i.id}</summary><div className="fields">{i.body}</div><button className="quiet danger" onClick={() => remove(key, i.id)}>{t('Delete', 'Sil')}: {i.name || i.id}</button></details>
+      <summary>{title} <span className="muted">{items.length}</span> {badge(key)}</summary>
+      {items.map((i, n) => (
+        <details key={i.id} className="studio-item"><summary>{i.name || i.id} {badge(`${key}[${n}]`)}</summary><div className="fields">{i.body}</div><button className="quiet danger" onClick={() => remove(key, i.id)}>{t('Delete', 'Sil')}: {i.name || i.id}</button></details>
       ))}
       <button onClick={onAdd} disabled={!canAdd}>{t('Add', 'Ekle')}</button>
     </details>
@@ -227,7 +245,13 @@ export function Studio() {
         <h2>{t('Live preview', 'Canlı önizleme')}</h2>
         {preview && <Graph compact scenario={preview} moment={stateAt(preview, simulate(preview), Infinity)} label={t('Preview of your data map', 'Veri haritanın önizlemesi')} />}
         {result.ok ? <p>{t('Every reference checks out. The case can be saved and played.', 'Bütün başvurular tutarlı. Vaka kaydedilip oynanabilir.')}</p>
-          : <Errors title={t('Fix these before saving. The preview shows the last working version.', 'Kaydetmeden önce bunları düzelt. Önizleme son çalışan hâli gösteriyor.')} errors={result.errors} />}
+          : <Errors title={t('Fix these before saving. The preview shows the last working version.', 'Kaydetmeden önce bunları düzelt. Önizleme son çalışan hâli gösteriyor.')} errors={result.errors} place={placeOf} />}
+        <details className="studio-help">
+          <summary>{t('What the form cannot edit', 'Formun düzenleyemedikleri')}</summary>
+          <p>{t('Combined conditions, settings with several choices, stored traces, outcomes, card relations and sources live in the JSON file. Export the case, edit them there and import it again. The form keeps them as they are.', 'Birleşik koşullar, çok seçenekli ayarlar, saklanan izler, işlevler, kart ilişkileri ve kaynaklar JSON dosyasında durur. Vakayı dışa aktar, orada düzenle ve yeniden içe aktar. Form bunları olduğu gibi korur.')}</p>
+          <p>{t(`Limits: ${LIMITS.fileBytes / 1024} KB per file, ${LIMITS.items} items per list, ${LIMITS.text} characters per text, conditions ${LIMITS.depth} levels deep.`, `Sınırlar: dosya başına ${LIMITS.fileBytes / 1024} KB, liste başına ${LIMITS.items} öğe, metin başına ${LIMITS.text} karakter, koşullarda ${LIMITS.depth} düzey.`)}</p>
+          <p>{t('For a worked example, open a copy of a built-in case from “Open or start”.', 'Hazır bir örnek için “Aç ya da başlat” menüsünden bir vakanın kopyasını aç.')}</p>
+        </details>
       </aside>
     </div>
   );
@@ -235,12 +259,13 @@ export function Studio() {
 
 const values = (s: Setting) => s.options?.map((o) => o.value) ?? [true, false];
 
-function Errors({ title, errors }: { title: string; errors: ValidationError[] }) {
+/** Imported files are described by field path, the open draft by name. */
+function Errors({ title, errors, place }: { title: string; errors: ValidationError[]; place?: (path: string) => string }) {
   const { t, lang } = useApp();
   return (
     <div className="errors" role="alert">
       <p><b>{title}</b></p>
-      <ul>{errors.slice(0, 8).map((e, i) => <li key={i}>{e.path && <code>{e.path}</code>} {e.message[lang]}</li>)}</ul>
+      <ul>{errors.slice(0, 8).map((e, i) => <li key={i}>{e.path && (place ? <b>{place(e.path)}.</b> : <code>{e.path}</code>)} {e.message[lang]}</li>)}</ul>
       {errors.length > 8 && <p>{t(`And ${errors.length - 8} more.`, `Ve ${errors.length - 8} sorun daha.`)}</p>}
     </div>
   );

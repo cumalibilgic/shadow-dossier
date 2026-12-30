@@ -19,6 +19,10 @@ export const editText = (old: Text, value: string, lang: Lang): Text => (typeof 
 /** Only plain "setting = value" conditions can be edited in the form; others are kept as they are. */
 export const isSimple = (c: Condition | undefined): c is { setting: string; equals: string | boolean } => !!c && 'setting' in c;
 
+/** How many validation problems sit in one part of the case, such as "events[2]" or "events". */
+export const problemsIn = (errors: { path: string }[], part: string): number =>
+  errors.filter(({ path }) => path === part || path.startsWith(`${part}.`) || path.startsWith(`${part}[`)).length;
+
 export function blankCase(id: string, t: (en: string, tr: string) => string): Scenario {
   return {
     schemaVersion: 1, id, number: 'X01', title: t('Untitled case', 'Adsız vaka'),
