@@ -1,6 +1,6 @@
 {
   "name": "shadow-dossier",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "description": "Shadow Dossier: an interactive digital-trace investigation lab with entirely fictional cases.",
   "license": "MIT",
