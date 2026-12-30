@@ -1,5 +1,5 @@
 import { evaluate, resolveFlag, unmet, type Unmet } from './conditions';
-import { defaultSettings, edgeState, type EdgeState } from './scenarioEngine';
+import { defaultSettings, edgeState, type CarriedData, type EdgeState } from './scenarioEngine';
 import type { Decision, Scenario, Settings, Trace } from './types';
 
 export type SkipReason =
@@ -53,9 +53,10 @@ export function simulate(scenario: Scenario, decision: Decision | null = null): 
     let reason: SkipReason | undefined;
     if (forked && event.set && Object.hasOwn(changes, event.set.setting))
       reason = { type: 'superseded', setting: event.set.setting };
+    // A missing earlier event is named first: following it leads back to the setting behind both.
+    else if (missing.length) reason = { type: 'dependency', missing };
     else if (!evaluate(event.when, settings) || !evaluate(edge?.when, settings))
       reason = { type: 'setting', unmet: dedupe(blocked) };
-    else if (missing.length) reason = { type: 'dependency', missing };
 
     const before = settings;
     if (!reason) {
@@ -90,6 +91,8 @@ function dedupe(list: Unmet[]): Unmet[] {
 export interface EdgeMoment extends EdgeState {
   uses: number;
   current: boolean;
+  /** What the latest use really carried. The state above says what the path would carry now. */
+  moved: CarriedData[];
 }
 
 export interface Moment {
@@ -111,13 +114,15 @@ export function stateAt(scenario: Scenario, run: Run, cursor: number): Moment {
   const edges = Object.fromEntries(
     scenario.edges.map((edge): [string, EdgeMoment] => {
       const isCurrent = current?.edge?.id === edge.id;
+      const uses = past.filter((r) => r.edge?.id === edge.id);
       return [
         edge.id,
         {
           // While an event is being shown, its connection is shown as that event used it.
           ...(isCurrent ? current!.edge! : edgeState(edge, settings)),
-          uses: past.filter((r) => r.edge?.id === edge.id).length,
+          uses: uses.length,
           current: isCurrent,
+          moved: uses.at(-1)?.edge?.carries ?? [],
         },
       ];
     }),
@@ -130,4 +135,28 @@ export function stateAt(scenario: Scenario, run: Run, cursor: number): Moment {
     persistent: past.flatMap((r) => r.traces).filter((t) => t.persistence === 'persistent'),
     transient: current?.traces.filter((t) => t.persistence === 'transient') ?? [],
   };
+}
+
+export interface NodeHistory {
+  /** Data that reached or left the node in events that really happened, not what its paths allow. */
+  received: CarriedData[];
+  sent: CarriedData[];
+  events: EventResult[];
+}
+
+/** What a node has actually handled up to a moment. */
+export function nodeHistory(scenario: Scenario, run: Run, cursor: number, nodeId: string): NodeHistory {
+  const past = run.results.slice(0, Math.max(0, cursor + 1)).filter((r) => r.occurred);
+  const moved = (end: 'from' | 'to') => {
+    const seen = new Map<string, boolean>();
+    for (const r of past)
+      if (r.edge && scenario.edges.find((e) => e.id === r.edge!.id)?.[end] === nodeId)
+        for (const c of r.edge.carries) seen.set(c.type, (seen.get(c.type) ?? false) || c.readable);
+    return [...seen].map(([type, readable]) => ({ type, readable }));
+  };
+  const touches = (r: EventResult) => {
+    const edge = scenario.edges.find((e) => e.id === r.edge?.id);
+    return scenario.events[r.index].node === nodeId || edge?.from === nodeId || edge?.to === nodeId;
+  };
+  return { received: moved('to'), sent: moved('from'), events: past.filter(touches) };
 }
