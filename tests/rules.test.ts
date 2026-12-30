@@ -3,11 +3,12 @@ import { emptyProgress, emptySaved, parseSaved } from '../src/data/progress';
 import { SCENARIOS } from '../src/data/scenarios';
 import { resolveSource, SOURCE_IDS } from '../src/data/sources';
 import { runBranches } from '../src/engine/branchEngine';
-import { compare, describeEffects } from '../src/engine/comparisonEngine';
+import { changedEvents, compare, describeEffects } from '../src/engine/comparisonEngine';
 import { nodeHistory, simulate, stateAt, type Run } from '../src/engine/eventEngine';
 import { buildReport, toMarkdown } from '../src/engine/reportGenerator';
 import { isHttpsUrl, LIMITS, validateScenario } from '../src/engine/scenarioValidator';
 import type { Scenario } from '../src/engine/types';
+import { focusOf } from '../src/features/comparison/focus';
 
 const [weather, message, cookies] = SCENARIOS;
 const at = (s: Scenario, id: string) => s.events.findIndex((e) => e.id === id);
@@ -148,5 +149,48 @@ describe('report contents', () => {
     expect(report.alternative!.unchanged).toContain('Still works: Seeing a forecast');
     expect(report.limitations).toHaveLength(4);
     for (const heading of ['Original timeline', 'What stayed the same', 'Limits of this model']) expect(toMarkdown(report)).toContain(heading);
+  });
+});
+
+describe('what the drawings point at', () => {
+  const run = (id: string, changes: Record<string, boolean | string>, forkAfter = -1) => {
+    const scenario = SCENARIOS.find((s) => s.id === id)!;
+    const original = simulate(scenario);
+    return { scenario, original, alternative: simulate(scenario, { forkAfter, changes }) };
+  };
+
+  it('finds events that happen in both timelines but move or record other data', () => {
+    const { original, alternative } = run('shadow-of-the-message', { e2ee: false });
+    expect(changedEvents(original, original)).toEqual([]);
+    for (const id of changedEvents(original, alternative)) {
+      const [a, b] = [original, alternative].map((r) => r.results.find((x) => x.eventId === id)!);
+      expect(a.occurred && b.occurred).toBe(true);
+      expect([a.edge?.carries, a.edge?.status, a.traces]).not.toEqual([b.edge?.carries, b.edge?.status, b.traces]);
+    }
+    expect(changedEvents(original, alternative).length).toBeGreaterThan(0);
+  });
+
+  it('never marks anything before the decision as changed', () => {
+    for (const s of SCENARIOS)
+      for (const setting of s.settings)
+        for (const value of setting.options?.map((o) => o.value) ?? [true, false])
+          for (let fork = -1; fork < s.events.length; fork++) {
+            const { original, alternative } = run(s.id, { [setting.id]: value }, fork);
+            const early = changedEvents(original, alternative).filter((id) => s.events.findIndex((e) => e.id === id) <= fork);
+            expect(early, `${s.id} ${setting.id} ${fork}`).toEqual([]);
+          }
+  });
+
+  it('ties every event in a causal chain to a real event, and highlights where it sits', () => {
+    const { scenario, original, alternative } = run('invisible-trace', { regionGuess: false });
+    const effects = describeEffects(scenario, original, alternative, 'en');
+    const steps = effects.flatMap((e) => e.chain.filter((s) => s.role === 'event').map((s) => [e, s] as const));
+    expect(steps.length).toBeGreaterThan(0);
+    for (const [effect, step] of steps) {
+      const event = scenario.events.find((e) => e.id === step.event)!;
+      const focus = focusOf(scenario, effect, event.id);
+      expect(focus.marks).toEqual([event.id]);
+      expect(focus.highlight).toEqual(event.edge ? { edge: event.edge } : { node: event.node });
+    }
   });
 });

@@ -54,6 +54,14 @@ function pathDifference(a: EdgeState, b: EdgeState) {
   return same ? null : difference;
 }
 
+/** Events found in both timelines that moved or recorded data differently. */
+export const changedEvents = (original: Run, alternative: Run): string[] =>
+  original.results.flatMap((a, i) => {
+    const b = alternative.results[i];
+    const trail = (r: typeof a) => JSON.stringify([r.edge?.status, r.edge?.carries, r.traces]);
+    return a.occurred && b.occurred && trail(a) !== trail(b) ? [a.eventId] : [];
+  });
+
 const kept = (run: Run) => run.results.flatMap((r) => r.traces).filter((t) => t.persistence === 'persistent');
 const traceKey = (t: ResolvedTrace) => `${t.node}|${t.type}|${t.readable}`;
 
@@ -161,6 +169,8 @@ export type EffectKind =
 export interface CausalStep {
   role: 'decision' | 'condition' | 'event' | 'result';
   text: string;
+  /** The event this step is about, so a view can point at it. */
+  event?: string;
 }
 
 export interface Effect {
@@ -220,9 +230,9 @@ export function describeEffects(scenario: Scenario, original: Run, alternative: 
     if (!decision.length) return [];
     return [
       ...decision,
-      ...explainAbsence(scenario, run, path[0], lang).map((text): CausalStep => ({ role: 'condition', text: gained ? (tr ? `${text} Bu dalda şart sağlanıyor.` : `${text} This branch meets that.`) : text })),
-      ...path.map((e): CausalStep => ({ role: 'event', text: gained ? (tr ? `Gerçekleşti: ${title(e)}` : `Happened: ${title(e)}`) : tr ? `Oluşmadı: ${title(e)}` : `Did not happen: ${title(e)}` })),
-      { role: 'result', text: result },
+      ...explainAbsence(scenario, run, path[0], lang).map((text): CausalStep => ({ role: 'condition', event: path[0], text: gained ? (tr ? `${text} Bu dalda şart sağlanıyor.` : `${text} This branch meets that.`) : text })),
+      ...path.map((e): CausalStep => ({ role: 'event', event: e, text: gained ? (tr ? `Gerçekleşti: ${title(e)}` : `Happened: ${title(e)}`) : tr ? `Oluşmadı: ${title(e)}` : `Did not happen: ${title(e)}` })),
+      { role: 'result', text: result, event: id },
     ];
   };
   /** For differences inside an event that happened in both timelines. */
