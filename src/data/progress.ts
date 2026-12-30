@@ -7,6 +7,8 @@ export interface Saved {
   lang: Lang;
   /** null follows the system's reduced-motion preference. */
   motion: boolean | null;
+  /** Whether the “next step” line is shown. */
+  hints: boolean;
   cases: Record<string, CaseProgress>;
   custom: Scenario[];
   /** The case open in the studio, saved as it is typed. It may be unfinished. */
@@ -19,7 +21,7 @@ export const emptyProgress = (): CaseProgress => ({
   examined: [], links: [], positions: {}, conclusion: null, note: '', decision: emptyDecision(),
 });
 
-export const emptySaved = (): Saved => ({ lang: 'en', motion: null, cases: {}, custom: [], draft: null });
+export const emptySaved = (): Saved => ({ lang: 'en', motion: null, hints: true, cases: {}, custom: [], draft: null });
 
 type Raw = Record<string, unknown>;
 const isObject = (v: unknown): v is Raw => typeof v === 'object' && v !== null && !Array.isArray(v);
@@ -36,10 +38,13 @@ export function parseSaved(json: string | null): Saved {
   }
   if (!isObject(raw)) return saved;
   if (raw.lang === 'tr') saved.lang = 'tr';
+  if (raw.hints === false) saved.hints = false;
   if (typeof raw.motion === 'boolean') saved.motion = raw.motion;
   if (Array.isArray(raw.custom))
     saved.custom = raw.custom.flatMap((s) => {
-      const result = validateScenario(s, SOURCE_IDS);
+      // A case saved under older, looser rules is kept rather than silently deleted.
+      const strict = validateScenario(s, SOURCE_IDS);
+      const result = strict.ok ? strict : validateScenario(s, SOURCE_IDS, true);
       return result.ok ? [result.scenario] : [];
     });
   if (raw.draft) {

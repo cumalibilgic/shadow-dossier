@@ -16,6 +16,12 @@ const ID = /^[A-Za-z0-9][A-Za-z0-9_-]{0,39}$/;
 const RESERVED = new Set(['constructor', 'prototype', 'toString', 'valueOf', 'hasOwnProperty']);
 const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
 
+/** A value from the file, short enough to appear in a message. */
+const shown = (v: unknown): string => {
+  const text = typeof v === 'string' ? v : typeof v;
+  return `"${text.length > 40 ? `${text.slice(0, 40)}…` : text}"`;
+};
+
 const isObject = (v: unknown): v is Raw => typeof v === 'object' && v !== null && !Array.isArray(v);
 
 /** Reads JSON text and validates it. Nothing in the file is ever executed. */
@@ -84,7 +90,7 @@ export function validateScenario(raw: unknown, knownSources: string[] = [], draf
   };
   const ref = (v: unknown, allowed: Set<string>, path: string, what: [string, string]): string => {
     if (typeof v === 'string' && allowed.has(v)) return v;
-    err(path, `Refers to ${what[0]} that does not exist: ${JSON.stringify(v) ?? 'empty'}.`, `Var olmayan ${what[1]} gösteriyor: ${JSON.stringify(v) ?? 'boş'}.`);
+    err(path, `Refers to ${what[0]} that does not exist: ${shown(v)}.`, `Var olmayan ${what[1]} gösteriyor: ${shown(v)}.`);
     return '';
   };
   const refs = (v: unknown, allowed: Set<string>, path: string, what: [string, string]): string[] => {
@@ -93,6 +99,7 @@ export function validateScenario(raw: unknown, knownSources: string[] = [], draf
       err(path, 'Must be a list.', 'Bir liste olmalı.');
       return [];
     }
+    if (v.length > LIMITS.items) unfinished(path, `Has more than ${LIMITS.items} items.`, `${LIMITS.items} öğeden fazlası var.`);
     return v.slice(0, LIMITS.items).map((x, i) => ref(x, allowed, `${path}[${i}]`, what));
   };
   const idSet = (items: { id: string }[], path: string): Set<string> => {
@@ -125,7 +132,7 @@ export function validateScenario(raw: unknown, knownSources: string[] = [], draf
     const setting = settings.find((s) => s.id === settingId);
     if (setting && (setting.options ? setting.options.some((o) => o.value === value) : typeof value === 'boolean')) return value as SettingValue;
     if (setting) err(path, `Not a possible value of the setting "${setting.id}".`, `"${setting.id}" ayarının alabileceği bir değer değil.`);
-    else err(path, `Refers to a setting that does not exist: ${JSON.stringify(settingId) ?? 'empty'}.`, `Var olmayan bir ayarı gösteriyor: ${JSON.stringify(settingId) ?? 'boş'}.`);
+    else err(path, `Refers to a setting that does not exist: ${shown(settingId)}.`, `Var olmayan bir ayarı gösteriyor: ${shown(settingId)}.`);
     return false;
   };
   const condition = (v: unknown, path: string, depth = 0): Condition | undefined => {
@@ -178,7 +185,15 @@ export function validateScenario(raw: unknown, knownSources: string[] = [], draf
   }, 1);
   const edgeIds = idSet(edges, 'edges');
 
+  const allEvents = new Set(Array.isArray(raw.events) ? raw.events.flatMap((x) => (isObject(x) && typeof x.id === 'string' ? [x.id] : [])) : []);
   const earlier = new Set<string>();
+  /** Dependencies may only point backwards, which also rules out circles. */
+  const needs = (v: unknown, path: string): string[] => {
+    const later = Array.isArray(v) ? v.findIndex((x) => allEvents.has(x) && !earlier.has(x)) : -1;
+    if (later < 0) return refs(v, earlier, path, ['an earlier event', 'daha önceki bir olayı']);
+    err(`${path}[${later}]`, `An event can only depend on earlier ones, but ${shown((v as unknown[])[later])} is this event or a later one.`, `Bir olay yalnızca kendinden öncekilere bağlı olabilir; ${shown((v as unknown[])[later])} bu olayın kendisi ya da daha sonraki bir olay.`);
+    return [];
+  };
   let lastTime = '';
   const events = list(raw.events, 'events', (e, p) => {
     const time = typeof e.time === 'string' && TIME.test(e.time) ? e.time : '';
@@ -191,7 +206,7 @@ export function validateScenario(raw: unknown, knownSources: string[] = [], draf
       node: e.node === undefined ? undefined : ref(e.node, nodeIds, `${p}.node`, NODE),
       edge: e.edge === undefined ? undefined : ref(e.edge, edgeIds, `${p}.edge`, ['a connection', 'bir bağlantıyı']),
       when: condition(e.when, `${p}.when`),
-      requires: e.requires === undefined ? undefined : refs(e.requires, earlier, `${p}.requires`, ['an earlier event', 'daha önceki bir olayı']),
+      requires: e.requires === undefined ? undefined : needs(e.requires, `${p}.requires`),
       set,
       traces: e.traces === undefined ? undefined : list(e.traces, `${p}.traces`, (t, q) => clean({
         node: ref(t.node, nodeIds, `${q}.node`, NODE), type: ref(t.type, typeIds, `${q}.type`, TYPE),
@@ -209,13 +224,18 @@ export function validateScenario(raw: unknown, knownSources: string[] = [], draf
   const hypothesisIds = rawIds(raw.hypotheses);
   for (const shared of evidenceIds) if (hypothesisIds.has(shared)) err('hypotheses', `"${shared}" is both an evidence and a hypothesis id.`, `"${shared}" hem kanıt hem hipotez kimliği.`);
 
-  const evidence = list(raw.evidence, 'evidence', (e, p) => clean({
+  const evidence = list(raw.evidence, 'evidence', (e, p) => {
+    const both = Array.isArray(e.supports) && Array.isArray(e.contradicts) ? e.supports.find((h) => (e.contradicts as unknown[]).includes(h)) : undefined;
+    if (both !== undefined) unfinished(p, `Speaks both for and against ${shown(both)}.`, `${shown(both)} için hem destekleyici hem çelişen olarak yazılmış.`);
+    if (e.stage !== undefined && !Number.isInteger(e.stage)) unfinished(`${p}.stage`, 'Must be a whole number.', 'Tam sayı olmalı.');
+    return clean({
     id: id(e.id, `${p}.id`), time: typeof e.time === 'string' && TIME.test(e.time) ? e.time : (err(`${p}.time`, 'Needs a time such as 09:05.', '09:05 gibi bir saat gerekli.'), ''),
     source: text(e.source, `${p}.source`), title: text(e.title, `${p}.title`), observation: text(e.observation, `${p}.observation`),
     node: ref(e.node, nodeIds, `${p}.node`, NODE), event: e.event === undefined ? undefined : ref(e.event, eventIds, `${p}.event`, EVENT),
     stage: number(e.stage ?? 1, 1, 9, `${p}.stage`),
     supports: refs(e.supports, hypothesisIds, `${p}.supports`, HYPOTHESIS), contradicts: refs(e.contradicts, hypothesisIds, `${p}.contradicts`, HYPOTHESIS),
-  }));
+    });
+  });
   idSet(evidence, 'evidence');
 
   const sets = (v: unknown, path: string): string[][] => {
@@ -254,11 +274,17 @@ export function validateScenario(raw: unknown, knownSources: string[] = [], draf
       err(p, `Unknown source id "${s}".`, `Bilinmeyen kaynak kimliği "${s}".`);
     } else if (isObject(s)) {
       const url = typeof s.url === 'string' && isHttpsUrl(s.url) ? s.url : '';
-      if (!url) err(`${p}.url`, 'Needs a full https:// address.', 'Tam bir https:// adresi gerekli.');
-      return [{ id: id(s.id, `${p}.id`), title: String(text(s.title, `${p}.title`)), url }];
+      if (!url) unfinished(`${p}.url`, 'Needs a full https:// address without a user name in it.', 'İçinde kullanıcı adı olmayan, tam bir https:// adresi gerekli.');
+      if (!url && draft) return [];
+      const title = typeof s.title === 'string' ? s.title.trim().slice(0, LIMITS.text) : '';
+      if (!title) unfinished(`${p}.title`, 'Needs a title as one string.', 'Tek metin olarak bir başlık gerekli.');
+      return [{ id: id(s.id, `${p}.id`), title, url }];
     }
     return [];
   });
+
+  idSet(sources.filter((s): s is InlineSource => typeof s !== 'string'), 'sources');
+  if (raw.sources !== undefined && !Array.isArray(raw.sources)) err('sources', 'Must be a list.', 'Bir liste olmalı.');
 
   const scenario: Scenario = {
     schemaVersion: 1,
@@ -273,7 +299,9 @@ export function validateScenario(raw: unknown, knownSources: string[] = [], draf
 
 export function isHttpsUrl(value: string): boolean {
   try {
-    return new URL(value).protocol === 'https:';
+    const url = new URL(value);
+    // “https://known.org@other.example” looks like one site and opens another.
+    return url.protocol === 'https:' && !url.username && !url.password;
   } catch {
     return false;
   }
