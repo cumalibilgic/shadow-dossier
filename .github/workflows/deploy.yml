@@ -27,8 +27,7 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run build
-      - name: Check that licence notices ship with the build
-        run: grep -q 'SIL OPEN FONT LICENSE' dist/THIRD-PARTY-LICENSES.txt
+      - run: npm run check:dist
       - uses: actions/upload-pages-artifact@v5
         with:
           path: dist

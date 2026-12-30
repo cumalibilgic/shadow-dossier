@@ -11,7 +11,7 @@ permissions:
 jobs:
   check:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
         with:
@@ -21,7 +21,10 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
       - run: npm test
       - run: npm run build
-      - name: Check that licence notices ship with the build
-        run: grep -q 'SIL OPEN FONT LICENSE' dist/THIRD-PARTY-LICENSES.txt
+      - run: npm run check:dist
+      - run: npx playwright install --with-deps chromium
+      - run: npx playwright test
