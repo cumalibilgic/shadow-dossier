@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useApp } from '../../AppContext';
 import type { Effect } from '../../engine/comparisonEngine';
-import { compare, courseText } from '../../engine/comparisonEngine';
+import { compare, courseText, recordText } from '../../engine/comparisonEngine';
 import { stateAt, type Run } from '../../engine/eventEngine';
 import { settingLabel, valueLabel } from '../../engine/text';
 import type { Decision, Scenario } from '../../engine/types';
@@ -20,7 +20,8 @@ export function CompareView({ effects, onDecide, ...timeline }: Props) {
   const { t, tx, lang } = useApp();
   const [open, setOpen] = useState<string | null>(null);
   const active = effects.find((e) => e.id === open);
-  const highlight = active && { edge: active.edge, node: active.node };
+  const highlight = active && { edge: active.edge, node: active.node ?? (active.edge ? undefined : scenario.events.find((e) => e.id === active.event)?.node) };
+  const forkEvent = scenario.events[decision.forkAfter];
 
   if (!alternative)
     return (
@@ -43,14 +44,16 @@ export function CompareView({ effects, onDecide, ...timeline }: Props) {
     [t('Events that did not happen', 'Oluşmayan olaylar'), group('eventMissing')],
     [t('New events', 'Yeni olaylar'), group('eventNew')],
     [t('Data paths that closed', 'Kapanan veri yolları'), group('pathClosed')],
-    [t('New or altered data paths', 'Yeni ya da değişen veri yolları'), group('pathOpened', 'pathAltered')],
-    [t('What is kept', 'Saklanan veriler'), group('traceGone', 'traceNew')],
+    [t('New data paths', 'Yeni veri yolları'), group('pathOpened')],
+    [t('Same path, different protection or contents', 'Aynı yol, farklı koruma ya da içerik'), group('pathAltered')],
+    [t('Lasting records that changed', 'Değişen kalıcı kayıtlar'), group('traceGone', 'traceNew')],
   ];
   const nothing = !effects.some((e) => e.kind !== 'outcomeKept');
 
   return (
     <div className="compare">
       <p className="change-line">
+        <span className="muted">{forkEvent ? t(`Decided after ${forkEvent.time} ${tx(forkEvent.title)}`, `Karar anı: ${forkEvent.time} ${tx(forkEvent.title)} sonrası`) : t('Decided from the very start', 'Karar en baştan geçerli')}</span>
         {c.changedSettings.map((s) => <span key={s.setting}>{settingLabel(scenario, s.setting, lang)}: {courseText(scenario, s.setting, s.from, lang)} → <b>{valueLabel(scenario, s.setting, s.to, lang)}</b></span>)}
       </p>
       <div className="pair">
@@ -63,7 +66,11 @@ export function CompareView({ effects, onDecide, ...timeline }: Props) {
           <section key={title}><h2>{title}</h2><GroupList items={items} open={open} onOpen={setOpen} /></section>
         ))}
         <section>
-          <h2>{t('Data paths still open', 'Açık kalan veri yolları')}</h2>
+          <h2>{t('Lasting records in both', 'İkisinde de kalan kayıtlar')}</h2>
+          {c.keptTraces.length ? <ul className="plain">{c.keptTraces.map((x, i) => <li key={i}>{recordText(scenario, x, lang)}</li>)}</ul> : <p className="muted">{t('None', 'Yok')}</p>}
+        </section>
+        <section>
+          <h2>{t('Data paths used in both', 'İkisinde de kullanılan veri yolları')}</h2>
           <ul className="plain">{c.keptPaths.map((id) => <li key={id}>{edgeLabel(id)}</li>)}</ul>
         </section>
         <details className="adjust"><summary>{t('Adjust the decision', 'Kararı değiştir')}</summary><SettingsPanel scenario={scenario} original={original} decision={decision} onChange={(d) => { setOpen(null); onDecide(d); }} /></details>
