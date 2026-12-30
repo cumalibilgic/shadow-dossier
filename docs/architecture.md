@@ -47,12 +47,21 @@ Interface text sits where it is used: `t('Report', 'Rapor')`. TypeScript rejects
 ## Tests
 
 - `tests/`: the engine, the validator, saved data, reports, and the interface in a simulated page.
-- `e2e/`: the production build in Chromium, Firefox and WebKit. It plays case 001 in both languages, once with the keyboard alone (in WebKit, links get focus directly, because Safari leaves them out of the Tab order by default), checks six screen sizes for sideways scrolling, runs automated accessibility rules, and fails on console errors or requests to other hosts.
+- `e2e/`: the production build in Chromium, Firefox and WebKit. It plays case 001 in both languages, once with the keyboard alone (in WebKit, links get focus directly, because Safari leaves them out of the Tab order by default), checks that data moves only on the connection in use and that the motion switch stops everything, checks six screen sizes for sideways scrolling, runs automated accessibility rules, and fails on console errors or requests to other hosts.
 
 ## Size
 
-Measured with `npm run build` on 30 December 2026 (Vite 8, Windows 11): 401 kB of JavaScript (128 kB gzipped) and 36 kB of CSS (13 kB gzipped). Browsers download only the font files a language needs; each is 14 to 40 kB.
+Measured with `npm run build` on 30 December 2026 (Vite 8, Windows 11): 411 kB of JavaScript (131 kB gzipped) and 45 kB of CSS (15 kB gzipped). Browsers download only the font files a language needs; each is 14 to 40 kB.
 
 Loading the studio on demand was measured too. It would move about 8 kB gzipped out of the first load, so it stays in the main file.
 
-Animations run only for paths an event has used. They stop when motion is off, and pause while the map is out of view.
+## Motion
+
+The engine decides what happened; drawings only show it. A shape leaves the sender only on the connection the current event used, with the contents it had at that moment, and a ring marks its arrival.
+
+- Durations and easing are CSS custom properties at the top of `main.css`. `src/motion.ts` holds the few values that scripts and drawings share.
+- Every transition and animation sits under `[data-motion='on']`. `AppContext` sets that attribute from the motion switch, or from the system preference until the switch is used. Without motion, the same shapes stand still on their paths.
+- Movement along paths uses SVG animation, the rest CSS. React does not render per frame.
+- The preview on the home screen steps through the real events of a case. It and the timeline wait while the browser tab is hidden, and maps pause while they are out of view.
+
+Measured on 30 December 2026 in Chrome 1440×900 on the development PC, while case 003 played for 8 seconds: a median of 6.9 ms between frames, 95th percentile 7.1 ms, longest 14 ms. With the processor slowed down four times in the developer tools the longest was 35 ms and the rest did not change. This is one machine, not a promise for others.

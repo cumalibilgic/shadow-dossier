@@ -10,12 +10,14 @@ Shadow Dossier turns digital privacy into detective work. You open a fictional c
 
 It runs entirely in the browser: no server, account, API key, database or analytics. The interface is available in English (default) and Turkish.
 
-![Case 001 playing twice: the original timeline, then the alternative in which the region lookup never happens](docs/images/timeline.gif)
+![A recording of case 001: data moves on the map, evidence is examined, one decision is changed, an alternative branch appears and both timelines are compared](docs/media/demo.gif)
 
 | | |
 | --- | --- |
-| ![Home screen with the three cases](docs/images/home.webp) | ![Data map with the weather server selected](docs/images/data-map.webp) |
-| ![Evidence board with cards linked to explanations](docs/images/evidence-board.webp) | ![Case studio with a live preview](docs/images/studio.webp) |
+| ![Home screen with the three cases](docs/media/home.webp) | ![Data map with the weather server selected](docs/media/data-map.webp) |
+| ![Evidence board with cards linked to explanations](docs/media/evidence-board.webp) | ![Case studio with a live preview](docs/media/studio.webp) |
+
+<img src="docs/media/phone.webp" alt="Details of a node in a sheet on a phone" width="220">
 
 ## Why it exists
 
@@ -23,15 +25,16 @@ Privacy advice often arrives as rules: turn this off, never click that. Rules ar
 
 ## What you can do
 
-- **Data map.** An SVG map of people, devices, apps, sites, servers, clouds and third parties. The shape of a moving particle says which data it is. Filled means the receiver can read it, hollow means it cannot. Every moving shape is a transfer that really happened in the simulation. A list view says the same in words.
-- **Timeline.** Step or play through the events. The map returns to the state of that moment.
+- **Data map.** An SVG map of people, devices, apps, sites, servers, clouds and third parties. The shape of a moving particle says which data it is. Filled means the receiver can read it, hollow means it cannot. Every moving shape is a transfer that really happened in the simulation: it leaves the sender at the moment you are looking at and rings on arrival. A list view says the same in words.
+- **Timeline.** Step or play through the events. The map returns to the state of that moment, and marks show where your decision changes an event.
 - **Alternative decisions.** Change a setting from any point. The original timeline stays untouched, and yours runs beside it.
-- **Ripples.** Every consequence, step by step: your decision, the condition it changed, the events that followed and the result.
+- **Ripples.** Every consequence, step by step: your decision, the condition it changed, the events that followed and the result. Pick a step to see it on the map and the timeline.
 - **Two futures.** Both timelines side by side: missing and new events, closed and open paths, who can read what, which records stay, what still works.
 - **Evidence board.** Connect cards to each other and to explanations. Statuses follow written rules, and some explanations stay open on purpose.
 - **Report.** Evidence for and against, what stays uncertain, both timelines and the limits of the model, as Markdown or versioned JSON.
 - **Concept network.** Eleven ideas, from metadata to IDOR, with fictional examples and sources.
 - **Case studio.** Build your own case with forms and a live preview. Import and export JSON.
+- **Motion you control.** A switch at the top stops all movement, and the system setting for reduced motion is respected. Shapes, line patterns and text carry the same information.
 
 A line of tips follows your progress and can be hidden. Progress stays in the browser, and you can clear it at any time.
 
@@ -45,7 +48,7 @@ A line of tips follows your progress and can be hidden. Progress stays in the br
 
 **Try this in case 001.** Examine the six evidence cards, open the evidence board and connect E1 to "The app used the phone's location". One card is not enough to reject it. Add E4 and it is. Then set "Suggest region from connection" to off and open *Two futures*.
 
-![Two futures of case 001 side by side, with one difference explained](docs/images/two-futures.webp)
+![Two futures of case 001 side by side, with one difference explained](docs/media/two-futures.webp)
 
 ## Getting started
 

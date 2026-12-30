@@ -12,12 +12,14 @@ Shadow Dossier, dijital mahremiyeti bir dedektiflik deneyimine dönüştürür. 
 
 Her şey tarayıcıda çalışır: sunucu, hesap, API anahtarı, veritabanı ya da analitik yoktur. Arayüz İngilizce (varsayılan) ve Türkçedir.
 
-![Vaka 001 iki kez oynuyor: önce özgün çizelge, sonra bölge sorgusunun hiç yapılmadığı alternatif](docs/images/timeline.gif)
+![Vaka 001 kaydı: haritada veri hareket ediyor, kanıt inceleniyor, bir karar değişiyor, alternatif dal beliriyor ve iki çizelge karşılaştırılıyor](docs/media/demo.gif)
 
 | | |
 | --- | --- |
-| ![Üç vakanın bulunduğu ana ekran](docs/images/home.webp) | ![Hava sunucusu seçiliyken veri haritası](docs/images/data-map.webp) |
-| ![Kartların açıklamalara bağlandığı kanıt panosu](docs/images/evidence-board.webp) | ![Canlı önizlemeli vaka stüdyosu](docs/images/studio.webp) |
+| ![Üç vakanın bulunduğu ana ekran](docs/media/home.webp) | ![Hava sunucusu seçiliyken veri haritası](docs/media/data-map.webp) |
+| ![Kartların açıklamalara bağlandığı kanıt panosu](docs/media/evidence-board.webp) | ![Canlı önizlemeli vaka stüdyosu](docs/media/studio.webp) |
+
+<img src="docs/media/phone.webp" alt="Telefonda alt panelde düğüm ayrıntıları" width="220">
 
 Görüntüler İngilizce arayüzden alındı; uygulama Türkçe de kullanılabilir.
 
@@ -27,15 +29,16 @@ Mahremiyet önerileri çoğu zaman kural olarak gelir: şunu kapat, buna tıklam
 
 ## Temel özellikler
 
-- **Veri haritası.** İnsanlar, cihazlar, uygulamalar, siteler, sunucular, bulutlar ve üçüncü taraflardan oluşan SVG harita. Hareket eden parçacığın biçimi hangi veri olduğunu söyler. İçi doluysa alıcı okuyabilir, boşsa okuyamaz. Hareket eden her şekil, simülasyonda gerçekten olmuş bir aktarımdır. Liste görünümü aynı bilgiyi yazıyla verir.
-- **Zaman çizelgesi.** Olaylarda adım adım ilerle ya da oynat. Harita o anki duruma döner.
+- **Veri haritası.** İnsanlar, cihazlar, uygulamalar, siteler, sunucular, bulutlar ve üçüncü taraflardan oluşan SVG harita. Hareket eden parçacığın biçimi hangi veri olduğunu söyler. İçi doluysa alıcı okuyabilir, boşsa okuyamaz. Hareket eden her şekil, simülasyonda gerçekten olmuş bir aktarımdır: baktığın anda gönderenden çıkar, varınca alıcıda bir halka belirir. Liste görünümü aynı bilgiyi yazıyla verir.
+- **Zaman çizelgesi.** Olaylarda adım adım ilerle ya da oynat. Harita o anki duruma döner; işaretler kararının hangi olayları değiştirdiğini gösterir.
 - **Alternatif kararlar.** Bir ayarı istediğin andan itibaren değiştir. Özgün çizelge olduğu gibi kalır, seninki yanında işler.
-- **Etkiler.** Her sonuç adım adım: kararın, değiştirdiği koşul, ardından gelen olaylar ve sonuç.
+- **Etkiler.** Her sonuç adım adım: kararın, değiştirdiği koşul, ardından gelen olaylar ve sonuç. Bir adımı seçince yeri haritada ve çizelgede görünür.
 - **İki gelecek.** Yan yana iki çizelge: oluşmayan ve yeni olaylar, kapanan ve açık kalan yollar, kimin neyi okuyabildiği, kalan kayıtlar, çalışmaya devam eden işlevler.
 - **Kanıt panosu.** Kartları birbirine ve açıklamalara bağla. Durumlar yazılı kurallara dayanır; bazı açıklamalar bilerek açık bırakılır.
 - **Rapor.** Lehte ve aleyhte kanıtlar, belirsiz kalanlar, iki çizelge ve modelin sınırları; Markdown ya da sürümlü JSON olarak.
 - **Kavram ağı.** Üst veriden IDOR'a on bir kavram, kurgusal örnekler ve kaynaklarla.
 - **Vaka stüdyosu.** Formlar ve canlı önizlemeyle kendi vakanı kur. JSON içe ve dışa aktar.
+- **Hareket senin denetiminde.** Üstteki düğme bütün hareketi durdurur; sistemdeki hareketi azaltma ayarına da uyulur. Şekiller, çizgi desenleri ve yazılar aynı bilgiyi verir.
 
 İlerlemeni izleyen kısa ipuçları vardır, istersen gizlersin. İlerleme tarayıcıda kalır, dilediğin an silebilirsin.
 
@@ -49,7 +52,7 @@ Mahremiyet önerileri çoğu zaman kural olarak gelir: şunu kapat, buna tıklam
 
 **001 numaralı vakada şunu dene.** Altı kanıt kartını incele, kanıt panosunu aç ve E1'i "Uygulama telefonun konumunu kullandı" açıklamasına bağla. Tek kart bunu çürütmeye yetmez. E4'ü de bağlayınca yeter. Sonra "Bağlantıdan bölge öner" ayarını kapat ve *İki gelecek* sekmesini aç.
 
-![Vaka 001'in iki geleceği yan yana, bir farkın açıklamasıyla](docs/images/two-futures.webp)
+![Vaka 001'in iki geleceği yan yana, bir farkın açıklamasıyla](docs/media/two-futures.webp)
 
 ## Kurulum
 
