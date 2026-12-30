@@ -62,13 +62,14 @@ npm run dev
 | `npm test` | All tests, once |
 | `npm run test:watch` | Tests while you work |
 | `npm run test:e2e` | Build, then play it in a real browser |
+| `npm run test:browsers` | The same in Chromium, Firefox and WebKit, the engine behind Safari |
 | `npm run lint` | Static checks |
 | `npm run typecheck` | Type check only |
 | `npm run build` | Type check and production build into `dist/` |
 | `npm run check:dist` | Check that the build is complete |
 | `npm run preview` | Serve the production build locally |
 
-`test:e2e` needs a browser: run `npx playwright install chromium` once, or set `PLAYWRIGHT_CHANNEL=chrome` to use an installed Chrome.
+`test:e2e` needs a browser: run `npx playwright install chromium` once, or set `PLAYWRIGHT_CHANNEL=chrome` to use an installed Chrome. `test:browsers` also needs `npx playwright install firefox webkit`.
 
 ## Publishing on GitHub Pages
 
@@ -112,7 +113,7 @@ Build it in the studio, export the JSON and place it in `src/data/scenarios/`. F
 - Case 003: the session cookie is assumed to be `Secure` and limited to the library, and the browser is assumed to send only the referring site, not the page, to other companies. Advertising cookies are explained in the concept network but do not appear in the case.
 - There are no privacy scores, because the model offers no scientific basis for one.
 - Settings are read when an event happens, and only dependencies written into a case count as causes. [All rules](docs/simulation-rules.md).
-- Accessibility is checked with automated rules, by keyboard and at six screen sizes. It has not been tested with a screen reader or by people who rely on one.
+- Accessibility is checked with automated rules, by keyboard and at six screen sizes, in Chromium, Firefox and WebKit. Safari itself and physical phones have not been tried. It has not been tested with a screen reader or by people who rely on one.
 - The studio's forms cover the common fields. Combined conditions, multiple-choice settings, stored traces, outcomes and card relations can be edited in the JSON; the forms keep them.
 
 ## Sources

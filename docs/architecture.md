@@ -47,7 +47,7 @@ Interface text sits where it is used: `t('Report', 'Rapor')`. TypeScript rejects
 ## Tests
 
 - `tests/`: the engine, the validator, saved data, reports, and the interface in a simulated page.
-- `e2e/`: the production build in a real browser. It plays case 001 in both languages, once with the keyboard alone, checks six screen sizes for sideways scrolling, runs automated accessibility rules, and fails on console errors or requests to other hosts.
+- `e2e/`: the production build in Chromium, Firefox and WebKit. It plays case 001 in both languages, once with the keyboard alone (in WebKit, links get focus directly, because Safari leaves them out of the Tab order by default), checks six screen sizes for sideways scrolling, runs automated accessibility rules, and fails on console errors or requests to other hosts.
 
 ## Size
 

@@ -66,13 +66,14 @@ npm run dev
 | `npm test` | Bütün testler, bir kez |
 | `npm run test:watch` | Çalışırken sürekli test |
 | `npm run test:e2e` | Derler, sonra gerçek tarayıcıda oynar |
+| `npm run test:browsers` | Aynısını Chromium, Firefox ve Safari'nin motoru WebKit'te yapar |
 | `npm run lint` | Statik denetim |
 | `npm run typecheck` | Yalnızca tip denetimi |
 | `npm run build` | Tip denetimi ve `dist/` klasörüne üretim derlemesi |
 | `npm run check:dist` | Derlemenin eksiksiz olduğunu denetler |
 | `npm run preview` | Üretim derlemesini yerelde sunar |
 
-`test:e2e` bir tarayıcı ister: bir kez `npx playwright install chromium` çalıştır ya da kurulu Chrome için `PLAYWRIGHT_CHANNEL=chrome` ayarla.
+`test:e2e` bir tarayıcı ister: bir kez `npx playwright install chromium` çalıştır ya da kurulu Chrome için `PLAYWRIGHT_CHANNEL=chrome` ayarla. `test:browsers` için ayrıca `npx playwright install firefox webkit` gerekir.
 
 ## GitHub Pages'te yayımlama
 
@@ -116,7 +117,7 @@ Korumalar, kapsamadıkları ve sorun bildirme yolu [SECURITY.md](SECURITY.md) do
 - Vaka 003: Oturum çerezinin `Secure` olduğu ve yalnızca kütüphaneye gittiği, tarayıcının da diğer şirketlere sayfayı değil yalnızca yönlendiren siteyi bildirdiği varsayılır. Reklam çerezleri kavram ağında anlatılır, vakada yer almaz.
 - Mahremiyet puanı yoktur, çünkü model bunun için bilimsel bir temel sunmaz.
 - Ayarlar her olayın gerçekleştiği anda okunur; yalnızca vakada yazılı bağımlılıklar neden sayılır. [Bütün kurallar](docs/simulation-rules.md) (İngilizce).
-- Erişilebilirlik otomatik kurallarla, klavyeyle ve altı ekran boyutunda denetlendi. Ekran okuyucuyla ya da ona ihtiyaç duyan kişilerle denenmedi.
+- Erişilebilirlik otomatik kurallarla, klavyeyle ve altı ekran boyutunda; Chromium, Firefox ve WebKit'te denetlendi. Safari'nin kendisi ve gerçek telefonlar denenmedi. Ekran okuyucuyla ya da ona ihtiyaç duyan kişilerle denenmedi.
 - Stüdyo formları yaygın alanları kapsar. Birleşik koşullar, çok seçenekli ayarlar, saklanan izler, işlevsel sonuçlar ve kart ilişkileri JSON içinde düzenlenir; formlar bunları korur.
 
 ## Kaynaklar
