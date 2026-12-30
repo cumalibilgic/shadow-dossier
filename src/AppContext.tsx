@@ -1,4 +1,4 @@
-import { createContext, use, useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { createContext, use, useCallback, useEffect, useLayoutEffect, useMemo, useState, type ReactNode } from 'react';
 import { emptyProgress, fitProgress, loadSaved, storeSaved, type Saved } from './data/progress';
 import { SCENARIOS } from './data/scenarios';
 import { pick } from './engine/text';
@@ -57,6 +57,9 @@ export function AppProvider({ children, initial }: { children: ReactNode; initia
 
   useEffect(() => setStorageWorks(storeSaved(saved)), [saved]);
   useEffect(() => void (document.documentElement.lang = saved.lang), [saved.lang]);
+  const motion = saved.motion ?? !reduced;
+  // Every transition and animation in the stylesheet asks this attribute.
+  useLayoutEffect(() => void (document.documentElement.dataset.motion = motion ? 'on' : 'off'), [motion]);
 
   const updateProgress = useCallback<AppState['updateProgress']>((scenario, change) => {
     setSaved((s) => {
@@ -81,7 +84,7 @@ export function AppProvider({ children, initial }: { children: ReactNode; initia
       setLang: (next) => setSaved((s) => ({ ...s, lang: next })),
       t: (en, tr) => (lang === 'tr' ? tr : en),
       tx: (text) => pick(text, lang),
-      motion: saved.motion ?? !reduced,
+      motion,
       setMotion: (motion) => setSaved((s) => ({ ...s, motion })),
       hints: saved.hints,
       setHints: (hints) => setSaved((s) => ({ ...s, hints })),
@@ -96,7 +99,7 @@ export function AppProvider({ children, initial }: { children: ReactNode; initia
       storeDraft,
       storageWorks,
     };
-  }, [saved, reduced, storageWorks, updateProgress, storeDraft]);
+  }, [saved, motion, storageWorks, updateProgress, storeDraft]);
 
   return <Context value={value}>{children}</Context>;
 }

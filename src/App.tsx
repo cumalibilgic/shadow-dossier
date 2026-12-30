@@ -45,7 +45,8 @@ export function App() {
           {nav.map((n) => <a key={n.href} href={n.href} aria-current={n.on ? 'page' : undefined}>{n.label}</a>)}
         </nav>
         <div className="topbar-tools">
-          <button className="quiet" onClick={() => setMotion(!motion)}>
+          <button className="quiet motion-toggle" onClick={() => setMotion(!motion)}>
+            <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d={motion ? 'M4 3v10M12 3v10' : 'M4 2.5 13 8l-9 5.5z'} /></svg>
             {motion ? t('Pause motion', 'Hareketi durdur') : t('Play motion', 'Hareketi başlat')}
           </button>
           <div className="segmented" role="group" aria-label={t('Language', 'Dil')}>
