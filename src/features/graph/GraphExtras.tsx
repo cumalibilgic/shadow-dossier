@@ -50,7 +50,7 @@ export function Legend({ scenario }: { scenario: Scenario }) {
         <ul>{scenario.dataTypes.map((d) => <li key={d.id}><InlineGlyph glyph={d.glyph} /> {tx(d.label)}</li>)}</ul>
         <ul className="wide">
           <li>{t('A filled shape can be read by whoever receives it. A hollow one cannot.', 'İçi dolu şekli alan taraf okuyabilir, içi boş olanı okuyamaz.')}</li>
-          <li>{t('Large, fast shapes move now. Small, slow ones mark paths used earlier.', 'Büyük ve hızlı şekiller şu anki aktarımdır; küçük ve yavaş olanlar daha önce kullanılan yolları gösterir.')}</li>
+          <li>{t('Large shapes that leave one node and reach the next are the transfer of this moment. Small, faint ones mark paths used earlier.', 'Bir düğümden çıkıp diğerine varan büyük şekiller bu anın aktarımıdır. Küçük ve soluk olanlar daha önce kullanılan yolları gösterir.')}</li>
           <li>{t('Shapes on a shelf above a node are data it keeps.', 'Bir düğümün üstündeki rafta duran şekiller, sakladığı verilerdir.')}</li>
           <li>{t('In an alternative timeline a small square marks a connection that is gone (−), new (+) or different (~).', 'Alternatif zaman çizelgesinde küçük kare, kalkan (−), yeni (+) ya da değişen (~) bağlantıyı gösterir.')}</li>
           <li>{t('Each ring around a node is one kind of data it could read under the current settings.', 'Düğümün çevresindeki her halka, geçerli ayarlarla okuyabileceği bir veri türüdür.')}</li>
