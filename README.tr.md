@@ -1,3 +1,5 @@
+<img src="public/favicon.svg" alt="" width="64">
+
 # Shadow Dossier
 
 **Dijital İz Araştırma Laboratuvarı.** Her dijital karar bir iz bırakır.
@@ -10,21 +12,32 @@ Shadow Dossier, dijital mahremiyeti bir dedektiflik deneyimine dönüştürür. 
 
 Her şey tarayıcıda çalışır: sunucu, hesap, API anahtarı, veritabanı ya da analitik yoktur. Arayüz İngilizce (varsayılan) ve Türkçedir.
 
+![Vaka 001 iki kez oynuyor: önce özgün çizelge, sonra bölge sorgusunun hiç yapılmadığı alternatif](docs/images/timeline.gif)
+
+| | |
+| --- | --- |
+| ![Üç vakanın bulunduğu ana ekran](docs/images/home.webp) | ![Hava sunucusu seçiliyken veri haritası](docs/images/data-map.webp) |
+| ![Kartların açıklamalara bağlandığı kanıt panosu](docs/images/evidence-board.webp) | ![Canlı önizlemeli vaka stüdyosu](docs/images/studio.webp) |
+
+Görüntüler İngilizce arayüzden alındı; uygulama Türkçe de kullanılabilir.
+
 ## Neden geliştirildi?
 
 Mahremiyet önerileri çoğu zaman kural olarak gelir: şunu kapat, buna tıklama. Koşullar değişince kuralları uygulamak zorlaşır. Bu proje, verinin nasıl dolaştığını, hangi ayarın neyi etkilediğini ve neyi *kapsamadığını* insanların kendilerinin keşfetmesini sağlar. Bir alışkanlık da kazandırır: "mümkün" ile "kanıtlanmış" olanı ayırmak.
 
 ## Temel özellikler
 
-- **Veri haritası.** İnsanlar, cihazlar, uygulamalar, siteler, sunucular, bulutlar ve üçüncü taraflardan oluşan SVG harita. Hareket eden parçacığın biçimi hangi veri olduğunu söyler. İçi doluysa alıcı okuyabilir, boşsa okuyamaz. Her animasyon simülasyonun gerçek durumunu yansıtır.
+- **Veri haritası.** İnsanlar, cihazlar, uygulamalar, siteler, sunucular, bulutlar ve üçüncü taraflardan oluşan SVG harita. Hareket eden parçacığın biçimi hangi veri olduğunu söyler. İçi doluysa alıcı okuyabilir, boşsa okuyamaz. Hareket eden her şekil, simülasyonda gerçekten olmuş bir aktarımdır. Liste görünümü aynı bilgiyi yazıyla verir.
 - **Zaman çizelgesi.** Olaylarda adım adım ilerle ya da oynat. Harita o anki duruma döner.
 - **Alternatif kararlar.** Bir ayarı istediğin andan itibaren değiştir. Özgün çizelge olduğu gibi kalır, seninki yanında işler.
-- **Etkiler.** Kararının bütün sonuçları ve her birinin nedenleri.
-- **İki gelecek.** Yan yana iki çizelge: oluşmayan ve yeni olaylar, kapanan ve açık kalan yollar, saklanan veriler, çalışmaya devam eden işlevler.
+- **Etkiler.** Her sonuç adım adım: kararın, değiştirdiği koşul, ardından gelen olaylar ve sonuç.
+- **İki gelecek.** Yan yana iki çizelge: oluşmayan ve yeni olaylar, kapanan ve açık kalan yollar, kimin neyi okuyabildiği, kalan kayıtlar, çalışmaya devam eden işlevler.
 - **Kanıt panosu.** Kartları birbirine ve açıklamalara bağla. Durumlar yazılı kurallara dayanır; bazı açıklamalar bilerek açık bırakılır.
-- **Rapor.** Araştırmanı Markdown ya da JSON olarak indir.
+- **Rapor.** Lehte ve aleyhte kanıtlar, belirsiz kalanlar, iki çizelge ve modelin sınırları; Markdown ya da sürümlü JSON olarak.
 - **Kavram ağı.** Üst veriden IDOR'a on bir kavram, kurgusal örnekler ve kaynaklarla.
 - **Vaka stüdyosu.** Formlar ve canlı önizlemeyle kendi vakanı kur. JSON içe ve dışa aktar.
+
+İlerlemeni izleyen kısa ipuçları vardır, istersen gizlersin. İlerleme tarayıcıda kalır, dilediğin an silebilirsin.
 
 ## Vakalar
 
@@ -35,6 +48,8 @@ Mahremiyet önerileri çoğu zaman kural olarak gelir: şunu kapat, buna tıklam
 | 003 | Çerez Ormanı | Ece'nin hiç açmadığı bir servis, ziyaretini nasıl öğrendi? |
 
 **001 numaralı vakada şunu dene.** Altı kanıt kartını incele, kanıt panosunu aç ve E1'i "Uygulama telefonun konumunu kullandı" açıklamasına bağla. Tek kart bunu çürütmeye yetmez. E4'ü de bağlayınca yeter. Sonra "Bağlantıdan bölge öner" ayarını kapat ve *İki gelecek* sekmesini aç.
+
+![Vaka 001'in iki geleceği yan yana, bir farkın açıklamasıyla](docs/images/two-futures.webp)
 
 ## Kurulum
 
@@ -50,9 +65,14 @@ npm run dev
 | `npm run dev` | Geliştirme sunucusu |
 | `npm test` | Bütün testler, bir kez |
 | `npm run test:watch` | Çalışırken sürekli test |
+| `npm run test:e2e` | Derler, sonra gerçek tarayıcıda oynar |
+| `npm run lint` | Statik denetim |
 | `npm run typecheck` | Yalnızca tip denetimi |
 | `npm run build` | Tip denetimi ve `dist/` klasörüne üretim derlemesi |
+| `npm run check:dist` | Derlemenin eksiksiz olduğunu denetler |
 | `npm run preview` | Üretim derlemesini yerelde sunar |
+
+`test:e2e` bir tarayıcı ister: bir kez `npx playwright install chromium` çalıştır ya da kurulu Chrome için `PLAYWRIGHT_CHANNEL=chrome` ayarla.
 
 ## GitHub Pages'te yayımlama
 
@@ -64,33 +84,19 @@ npm run dev
 
 ## Simülasyon nasıl çalışır?
 
-`src/engine` içindeki motor saf fonksiyonlardan oluşur ve arayüzden habersizdir.
-
-| Modül | Görevi |
-| --- | --- |
-| `conditions` | `{ "setting": "analytics", "equals": true }` gibi kuralları yorumlar |
-| `scenarioEngine` | Varsayılanlar, bağlantı durumları, düğümlerin okuyabildikleri |
-| `eventEngine` | Olayları oynatır, istenen andaki durumu verir |
-| `branchEngine` | Alternatif kararlar ve bağımsız çizelgeler |
-| `comparisonEngine` | Çizelgeler arasındaki farklar ve nedenleri |
-| `evidenceEvaluator` | Hipotez durumu ve bağlantıların anlamı |
-| `reportGenerator` | Rapor verisi ve Markdown |
-| `scenarioValidator` | İçe aktarılan ve yerleşik vakaların denetimi |
-
-Motorun uyduğu kurallar:
+`src/engine` içindeki motor saf fonksiyonlardan oluşur ve arayüzden habersizdir. Kısaca:
 
 - Aynı vaka ve aynı kararlar her zaman aynı sonucu verir.
 - Bir olay; koşulu sağlanıyorsa, bağlantısı açıksa ve gerektirdiği olaylar olmuşsa gerçekleşir. Başka hiçbir şey neden sayılmaz.
-- Karar, seçilen andan sonra geçerli olur. O ana kadar olan her şey aynen kalır.
-- Karar, hikâyenin sonuyla değil, geçerli olduğu andan sonraki özgün akışla karşılaştırılır. Vaka 001'de konumu en baştan kapatmak, özgün hikâyede bir dakika sonra kapatılsa bile gerçek bir alternatiftir.
-- Değiştirilen ayar seçtiğin gibi kalır. Özgün hikâyede onu sonradan ayarlayan olaylar alternatifte geçersiz olur.
-- Geçici işleme yalnızca kendi anında vardır. Kalıcı izler birikir.
-- Bir açıklama, ancak önceden tanımlı bir kart grubunun tamamı bağlanınca *destekleniyor* ya da *çelişiyor* olur. İkisi birden geçerliyse çelişki önceliklidir.
+- Karar, seçilen andan sonra geçerli olur, geçerli kalır ve özgün akışla o andan itibaren karşılaştırılır. Özgün çizelge hiç değişmez.
+- Bir açıklama, ancak önceden tanımlı bir kart grubunun tamamı bağlanınca *destekleniyor* ya da *çelişiyor* olur.
 - Koşullar veridir. Projede `eval` ya da `Function` kullanılmaz.
+
+Kuralların tamamı [Simulation rules](docs/simulation-rules.md), modüller, adresler, testler ve ölçülen boyut [Architecture](docs/architecture.md) belgesinde (İngilizce).
 
 ## Yeni vaka ekleme
 
-Vakayı stüdyoda kur, JSON olarak dışa aktar ve `src/data/scenarios/` klasörüne koy. Bu klasördeki dosyalar kendiliğinden yüklenir. Yerleşik vakalarda bütün metinler `{ "en": "…", "tr": "…" }` biçiminde iki dilli olmalıdır. Biçim ve kontrol listesi için [CONTRIBUTING.md](CONTRIBUTING.md) dosyasına bak.
+Vakayı stüdyoda kur, JSON olarak dışa aktar ve `src/data/scenarios/` klasörüne koy. Bu klasördeki dosyalar kendiliğinden yüklenir. Yerleşik vakalarda bütün metinler `{ "en": "…", "tr": "…" }` biçiminde iki dilli olmalıdır. Biçim ve eksiksiz bir örnek [docs/scenario-format.md](docs/scenario-format.md), kontrol listesi [CONTRIBUTING.md](CONTRIBUTING.md) dosyasında (ikisi de İngilizce).
 
 ## Mahremiyet yaklaşımı
 
@@ -100,6 +106,8 @@ Vakayı stüdyoda kur, JSON olarak dışa aktar ve `src/data/scenarios/` klasör
 - İçe aktarılan dosyalar yerelde okunur, şemaya göre denetlenir ve yalnızca bilinen alanlardan yeniden kurulur.
 - Gerçek kişilerin yerini bulan, kimliğini çıkaran ya da onları araştıran bir özellik yoktur.
 
+Korumalar, kapsamadıkları ve sorun bildirme yolu [SECURITY.md](SECURITY.md) dosyasında (İngilizce).
+
 ## Modelin sınırları ve varsayımlar
 
 - Bütün kişiler, şirketler ve olaylar uydurmadır. Vakalar gerçek sistemleri basitleştirir, güvenlik denetimi değildir.
@@ -107,6 +115,8 @@ Vakayı stüdyoda kur, JSON olarak dışa aktar ve `src/data/scenarios/` klasör
 - Vaka 002: "Uçtan uca şifreli", "servis okuyamaz" olarak modellenir. Anahtar doğrulama, ele geçirilmiş cihazlar ve mesajı ileten alıcılar anlatılır ama simüle edilmez.
 - Vaka 003: Oturum çerezinin `Secure` olduğu ve yalnızca kütüphaneye gittiği, tarayıcının da diğer şirketlere sayfayı değil yalnızca yönlendiren siteyi bildirdiği varsayılır. Reklam çerezleri kavram ağında anlatılır, vakada yer almaz.
 - Mahremiyet puanı yoktur, çünkü model bunun için bilimsel bir temel sunmaz.
+- Ayarlar her olayın gerçekleştiği anda okunur; yalnızca vakada yazılı bağımlılıklar neden sayılır. [Bütün kurallar](docs/simulation-rules.md) (İngilizce).
+- Erişilebilirlik otomatik kurallarla, klavyeyle ve altı ekran boyutunda denetlendi. Ekran okuyucuyla ya da ona ihtiyaç duyan kişilerle denenmedi.
 - Stüdyo formları yaygın alanları kapsar. Birleşik koşullar, çok seçenekli ayarlar, saklanan izler, işlevsel sonuçlar ve kart ilişkileri JSON içinde düzenlenir; formlar bunları korur.
 
 ## Kaynaklar
