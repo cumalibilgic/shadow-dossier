@@ -162,6 +162,25 @@ test('on a phone, details open in a sheet that keeps the chosen node in view and
   }
 });
 
+test('two fingers zoom the map, and Fit brings it back', async ({ page, browserName }) => {
+  test.skip(browserName !== 'chromium', 'Only Chromium lets a test send two touches.');
+  await page.goto('/#/case/invisible-trace/universe');
+  const map = (await page.locator('.graph > svg').boundingBox())!;
+  const [x, y] = [map.x + map.width / 2, map.y + map.height / 2];
+  const cdp = await page.context().newCDPSession(page);
+  const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd', gap?: number) =>
+    cdp.send('Input.dispatchTouchEvent', { type, touchPoints: gap ? [{ x: x - gap, y, id: 0 }, { x: x + gap, y, id: 1 }] : [] });
+  const fit = page.getByRole('button', { name: 'Fit' });
+  await expect(fit).toBeDisabled();
+  await touch('touchStart', 40);
+  for (const gap of [50, 60, 70, 80]) await touch('touchMove', gap);
+  await touch('touchEnd');
+  await expect(fit).toBeEnabled();
+  expect((await page.locator('.camera').getAttribute('style'))!).toMatch(/scale\((1\.[5-9]|2)/);
+  await fit.click();
+  await expect(fit).toBeDisabled();
+});
+
 test('an imported file is checked, copied and never executed', async ({ page }) => {
   const problems = watch(page);
   await page.goto('/#/studio');
