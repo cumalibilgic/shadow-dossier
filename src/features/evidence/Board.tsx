@@ -5,6 +5,7 @@ import { statusLabel } from '../../engine/reportGenerator';
 import type { Link, Scenario } from '../../engine/types';
 import { EvidenceCard } from './EvidenceCard';
 
+const MEANING_SIGN: Record<LinkMeaning, string> = { supports: '+', contradicts: '×', context: '~', neutral: '0', related: '=', unrelated: '?' };
 const STATUS_SIGN: Record<HypothesisStatus, string> = { unexamined: '·', insufficient: '?', supported: '+', contradicted: '×' };
 
 export function Board({ scenario }: { scenario: Scenario }) {
@@ -14,7 +15,9 @@ export function Board({ scenario }: { scenario: Scenario }) {
   const wide = useMedia('(min-width: 1000px)');
   const [from, setFrom] = useState<string | null>(null);
   const [last, setLast] = useState<Link | null>(null);
-  const [lines, setLines] = useState<{ key: string; d: string; meaning: LinkMeaning }[]>([]);
+  const [lines, setLines] = useState<{ key: string; link: Link; d: string; x: number; y: number; meaning: LinkMeaning }[]>([]);
+  /** The card or explanation under the pointer or holding the focus. Its connections stand out. */
+  const [spot, setSpot] = useState<string | null>(null);
   const [live, setLive] = useState<{ id: string; x: number; y: number } | null>(null);
   const board = useRef<HTMLDivElement>(null);
   const verdictHeading = useRef<HTMLHeadingElement>(null);
@@ -42,6 +45,7 @@ export function Board({ scenario }: { scenario: Scenario }) {
     const draw = () => {
       const base = el.getBoundingClientRect();
       const box = (id: string) => el.querySelector(`[data-card="${CSS.escape(id)}"]`)?.getBoundingClientRect();
+      const cardsEnd = el.querySelector('.cards')!.getBoundingClientRect().right;
       setLines(links.flatMap((l) => {
         const a = box(l.from);
         const b = box(l.to);
@@ -52,7 +56,10 @@ export function Board({ scenario }: { scenario: Scenario }) {
         const e = p(b, toHypothesis ? false : null);
         const pull = toHypothesis ? Math.max(30, Math.abs(e.x - s.x) / 2) : 0;
         const d = toHypothesis ? `M${s.x} ${s.y}C${s.x + pull} ${s.y} ${e.x - pull} ${e.y} ${e.x} ${e.y}` : `M${s.x} ${s.y}L${e.x} ${e.y}`;
-        return [{ key: `${l.from}-${l.to}`, d, meaning: linkMeaning(scenario, l).meaning }];
+        // The mark sits halfway, or past the cards when the line has to run behind one.
+        const at = toHypothesis && a.right < cardsEnd - 20 ? 0.88 : 0.5;
+        const along = (from: number, c1: number, c2: number, to: number) => (1 - at) ** 3 * from + 3 * (1 - at) ** 2 * at * c1 + 3 * (1 - at) * at ** 2 * c2 + at ** 3 * to;
+        return [{ key: `${l.from}-${l.to}`, link: l, d, x: along(s.x, s.x + pull, e.x - pull, e.x), y: along(s.y, s.y, e.y, e.y), meaning: linkMeaning(scenario, l).meaning }];
       }));
     };
     draw();
@@ -119,6 +126,10 @@ export function Board({ scenario }: { scenario: Scenario }) {
     </ul>
   );
 
+  const spotting = (id: string) => ({
+    onPointerEnter: () => setSpot(id), onPointerLeave: () => setSpot(null), onFocus: () => setSpot(id), onBlur: () => setSpot(null),
+  });
+  const tied = (id: string) => !!spot && spot !== id && links.some((l) => (l.from === id && l.to === spot) || (l.to === id && l.from === spot));
   const verdict = progress.conclusion ? judge(scenario, links, progress.conclusion) : null;
   const lastMeaning = last && linkMeaning(scenario, last);
   const route = `#/case/${encodeURIComponent(scenario.id)}`;
@@ -130,7 +141,7 @@ export function Board({ scenario }: { scenario: Scenario }) {
         {from ? (
           <><p>{t(`What does ${cardTitle(from)} relate to? Pick another card or an explanation.`, `${cardTitle(from)} neyle ilgili? Başka bir kart ya da bir açıklama seç.`)}</p><button onClick={cancel}>{t('Cancel', 'Vazgeç')}</button></>
         ) : last && lastMeaning ? (
-          <p><b>{cardTitle(last.from)} ↔ {cardTitle(last.to)}.</b> {lastMeaning.why ? tx(lastMeaning.why) : meaningText(lastMeaning.meaning, t)}</p>
+          <p key={`${last.from}${last.to}`} className={`feedback ${lastMeaning.meaning}`}><span className="sign" aria-hidden="true">{MEANING_SIGN[lastMeaning.meaning]}</span> <b>{cardTitle(last.from)} ↔ {cardTitle(last.to)}.</b> {lastMeaning.why ? tx(lastMeaning.why) : meaningText(lastMeaning.meaning, t)}</p>
         ) : (
           <p>{t('Examine the cards, then connect each one to the explanations it speaks for or against. The status of an explanation depends only on what you connect.', 'Kartları incele, sonra her birini desteklediği ya da çürüttüğü açıklamalara bağla. Bir açıklamanın durumu yalnızca bağladığın kanıtlara göre belirlenir.')}</p>
         )}
@@ -146,13 +157,23 @@ export function Board({ scenario }: { scenario: Scenario }) {
       )}
 
       <div className={`board${from ? ' linking' : ''}`} ref={board}>
-        <svg className="threads" aria-hidden="true">{lines.map((l) => <path key={l.key} className={l.meaning} d={l.d} />)}</svg>
+        <svg className="threads" aria-hidden="true">{lines.map((l) => {
+          const isNew = !!last && l.link.from === last.from && l.link.to === last.to;
+          const quiet = !!spot && lines.some((x) => x.link.from === spot || x.link.to === spot) && l.link.from !== spot && l.link.to !== spot;
+          return (
+            <g key={l.key} className={`thread ${l.meaning}${isNew ? ' drawn' : ''}${quiet ? ' aside' : ''}`}>
+              {isNew && motion && <path className="pen" d={l.d} pathLength={1} />}
+              <path d={l.d} />
+              <g className="knot" transform={`translate(${l.x} ${l.y})`}><circle r="10" /><text y="5">{MEANING_SIGN[l.meaning]}</text></g>
+            </g>
+          );
+        })}</svg>
         <section className="cards" aria-label={t('Evidence', 'Kanıtlar')}>
           {scenario.evidence.map((e) => {
             const seen = progress.examined.includes(e.id);
             const o = offset(e.id);
             return (
-              <div key={e.id} data-card={e.id} className={`card-slot${from === e.id ? ' picked' : ''}${live?.id === e.id ? ' dragging' : ''}`} style={wide ? { transform: `translate(${o.x}px, ${o.y}px)` } : undefined} {...(seen ? drag(e.id) : {})}>
+              <div key={e.id} data-card={e.id} className={`card-slot${from === e.id ? ' picked' : ''}${live?.id === e.id ? ' dragging' : ''}${tied(e.id) ? ' tied' : ''}`} {...spotting(e.id)} style={wide ? { transform: `translate(${o.x}px, ${o.y}px)` } : undefined} {...(seen ? drag(e.id) : {})}>
                 <EvidenceCard scenario={scenario} evidence={e}>
                   {chips(links.filter((l) => (l.from === e.id || l.to === e.id) && scenario.evidence.some((x) => x.id === l.to)), e.id)}
                   {from && from !== e.id ? <button className="on-paper" onClick={() => connect(e.id)}>{t('Connect here', 'Buraya bağla')}</button>
@@ -169,9 +190,10 @@ export function Board({ scenario }: { scenario: Scenario }) {
             const e = evaluateHypothesis(h, linked);
             const against = scenario.evidence.filter((x) => progress.examined.includes(x.id) && !linked.includes(x.id) && x.contradicts.includes(h.id));
             return (
-              <article key={h.id} data-card={h.id} className={`hypothesis ${e.status}`}>
+              <article key={h.id} data-card={h.id} className={`hypothesis ${e.status}${tied(h.id) ? ' tied' : ''}`} {...spotting(h.id)}>
                 <h3 tabIndex={-1}>{tx(h.statement)}</h3>
-                <p className="status"><span aria-hidden="true">{STATUS_SIGN[e.status]}</span> {statusLabel(e.status, lang)}</p>
+                <p className="status" key={e.status}><span aria-hidden="true">{STATUS_SIGN[e.status]}</span> {statusLabel(e.status, lang)}</p>
+                {e.decidedBy.length > 0 && <p className="settled">{e.decidedBy.length > 1 ? t(`Settled by ${e.decidedBy.join(' and ')} together.`, `Bunu ${e.decidedBy.join(' ve ')} birlikte belirliyor.`) : t(`Settled by ${e.decidedBy[0]}.`, `Bunu ${e.decidedBy[0]} belirliyor.`)}</p>}
                 {chips(links.filter((l) => l.to === h.id), h.id)}
                 {e.status === 'insufficient' && <p>{tx(h.explain.insufficient)}</p>}
                 {e.status === 'supported' && against.length > 0 && <p>{t('A card you have examined speaks against this, and you have not connected it.', 'İncelediğin bir kart bununla çelişiyor ama onu bağlamadın.')}</p>}

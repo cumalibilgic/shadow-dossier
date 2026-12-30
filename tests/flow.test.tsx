@@ -47,7 +47,7 @@ it('solves case 001, tries an alternative and reaches the report', async () => {
   await connect('E2', 'H3');
   await connect('E6', 'H3');
   await connect('E5', 'E6');
-  expect(document.querySelectorAll('.threads path')).toHaveLength(4);
+  expect(document.querySelectorAll('.threads .thread')).toHaveLength(4);
   await click('This is my conclusion', card('H3'));
   expect(text()).toContain('Your evidence holds up');
 

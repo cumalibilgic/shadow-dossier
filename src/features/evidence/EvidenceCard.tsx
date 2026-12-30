@@ -1,4 +1,4 @@
-import { useRef, type ReactNode } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 import { useApp } from '../../AppContext';
 import { isUnlocked } from '../../engine/evidenceEvaluator';
 import type { Evidence, Scenario } from '../../engine/types';
@@ -7,6 +7,7 @@ export function EvidenceCard({ scenario, evidence, children }: { scenario: Scena
   const { t, tx, progressOf, updateProgress } = useApp();
   const { examined } = progressOf(scenario);
   const heading = useRef<HTMLHeadingElement>(null);
+  const [opened, setOpened] = useState(false);
   const seen = examined.includes(evidence.id);
   const node = scenario.nodes.find((n) => n.id === evidence.node)!;
   if (!seen && !isUnlocked(scenario, evidence, examined)) {
@@ -19,7 +20,7 @@ export function EvidenceCard({ scenario, evidence, children }: { scenario: Scena
     );
   }
   return (
-    <article className={`evidence${seen ? ' seen' : ''}`}>
+    <article className={`evidence${seen ? ' seen' : ''}${opened ? ' opened' : ''}`}>
       <p className="evidence-meta"><b>{evidence.id}</b> <time>{evidence.time}</time> <span>{tx(evidence.source)}</span></p>
       <h3 ref={heading} tabIndex={-1}>{tx(evidence.title)}</h3>
       {seen ? (
@@ -30,6 +31,7 @@ export function EvidenceCard({ scenario, evidence, children }: { scenario: Scena
         </>
       ) : (
         <button className="on-paper" onClick={() => {
+          setOpened(true);
           updateProgress(scenario, (p) => ({ ...p, examined: [...new Set([...p.examined, evidence.id])] }));
           // This button disappears; keep keyboard focus on the card it opened.
           heading.current?.focus();
