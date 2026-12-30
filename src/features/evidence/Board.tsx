@@ -26,6 +26,7 @@ export function Board({ scenario }: { scenario: Scenario }) {
     if (!judged) return;
     verdictHeading.current?.focus({ preventScroll: true });
     scrollTo({ top: 0, behavior: motion ? 'smooth' : 'auto' });
+    // oxlint-disable-next-line react-hooks/exhaustive-deps -- switching motion on must not scroll the page
   }, [judged]);
   const grab = useRef<{ id: string; x: number; y: number; ox: number; oy: number } | null>(null);
 
@@ -123,6 +124,7 @@ export function Board({ scenario }: { scenario: Scenario }) {
   const route = `#/case/${encodeURIComponent(scenario.id)}`;
 
   return (
+    // oxlint-disable-next-line jsx-a11y/no-static-element-interactions -- Escape is a shortcut; Cancel does the same
     <div className="board-page" onKeyDown={(e) => { if (e.key === 'Escape' && from) cancel(); }}>
       <div className="board-guide" role="status">
         {from ? (

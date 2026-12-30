@@ -36,7 +36,7 @@ export function Guide({ scenario, tab, onExamine, onDecide }: Props) {
     ] as const,
     decide: () => [
       t('Solved. Now go back in time: which single decision would have changed the outcome?', 'Çözüldü. Şimdi zamanda geri git: hangi tek karar sonucu değiştirirdi?'),
-      <a className="button" href={to('universe')} onClick={onDecide}>{t('Change a decision', 'Bir kararı değiştir')}</a>,
+      <a key="decide" className="button" href={to('universe')} onClick={onDecide}>{t('Change a decision', 'Bir kararı değiştir')}</a>,
     ] as const,
     compare: () => [
       t('Your alternative timeline is ready. See what it changed, and what it did not.', 'Alternatif zaman çizelgen hazır. Neyi değiştirdiğini ve neyi değiştirmediğini gör.'),

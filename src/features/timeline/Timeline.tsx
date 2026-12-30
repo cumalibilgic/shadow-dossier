@@ -26,6 +26,8 @@ export function Timeline({ scenario, original, alternative, decision, cursor, la
   const go = (n: number) => onMove(steps[Math.max(0, Math.min(steps.length - 1, n))]);
   const atEnd = at === steps.length - 1;
 
+  // Runs after every render on purpose: each step schedules the next one.
+  // oxlint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (!playing) return;
     if (atEnd) return setPlaying(false);

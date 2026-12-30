@@ -25,9 +25,9 @@ export function Studio() {
   useEffect(() => storeDraft(draft), [draft, storeDraft]);
 
   const result = useMemo(() => validateScenario(draft, SOURCE_IDS), [draft]);
-  const lastGood = useRef<Scenario | null>(null);
-  if (result.ok) lastGood.current = result.scenario;
-  const preview = lastGood.current;
+  const [lastGood, setLastGood] = useState<Scenario | null>(null);
+  if (result.ok && lastGood !== result.scenario) setLastGood(result.scenario);
+  const preview = result.ok ? result.scenario : lastGood;
   const saved = result.ok && mine.some((s) => JSON.stringify(s) === JSON.stringify(result.scenario));
 
   const change = (next: Partial<Scenario>) => { setMessage(''); setDraft((d) => ({ ...d, ...next })); };

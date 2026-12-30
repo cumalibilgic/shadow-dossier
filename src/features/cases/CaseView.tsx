@@ -24,7 +24,7 @@ export function CaseView({ scenario, tab }: { scenario: Scenario; tab: CaseTab }
   const { t, tx, lang, progressOf, updateProgress } = useApp();
   const progress = progressOf(scenario);
   const { decision } = progress;
-  const { original, alternative } = useMemo(() => runBranches(scenario, decision), [scenario, JSON.stringify(decision)]);
+  const { original, alternative } = useMemo(() => runBranches(scenario, progress.decision), [scenario, progress.decision]);
   const effects = useMemo(() => (alternative ? describeEffects(scenario, original, alternative, lang) : []), [scenario, original, alternative, lang]);
 
   const [cursor, setCursor] = useState(() => original.results.findLastIndex((r) => r.occurred));
