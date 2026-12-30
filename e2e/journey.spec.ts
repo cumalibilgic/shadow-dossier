@@ -18,7 +18,12 @@ const watch = (page: Page) => {
   return problems;
 };
 const noSidewaysScroll = async (page: Page, where: string) =>
-  expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), where).toBeLessThanOrEqual(0);
+  expect(await page.evaluate(() => {
+    const { scrollWidth, clientWidth } = document.documentElement;
+    if (scrollWidth <= clientWidth) return [];
+    // Name what sticks out, so a failure can be fixed without searching.
+    return [`${scrollWidth} > ${clientWidth}`, ...[...document.querySelectorAll('body *')].filter((e) => e.getBoundingClientRect().right > clientWidth).map((e) => `${e.tagName}.${e.getAttribute('class')} ${e.textContent?.slice(0, 30)}`)];
+  }), where).toEqual([]);
 const link = async (page: Page, w: Words, from: string, to: string) => {
   await page.locator(`[data-card="${from}"]`).getByRole('button', { name: w.connect, exact: true }).click();
   await page.locator(`[data-card="${to}"]`).getByRole('button', { name: w.here, exact: true }).click();
@@ -102,6 +107,59 @@ test('reduced motion stops every animation', async ({ page }) => {
   await page.goto('/#/case/cookie-forest/universe');
   await expect(page.locator('.particle').first()).toBeAttached();
   await expect(page.locator('animateMotion')).toHaveCount(0);
+});
+
+test('data moves only on the connection this moment uses, and the motion switch stops it', async ({ page }) => {
+  await page.goto('/#/case/invisible-trace/universe');
+  const slider = page.getByRole('slider', { name: 'Move through time' });
+  const steps = Number(await slider.getAttribute('max'));
+  for (let i = 0; i <= steps; i++) {
+    await slider.fill(String(i));
+    // Whatever is departing belongs to the current connection, and closed ones never carry anything.
+    expect(await page.locator('.particle.now').count()).toBe(await page.locator('.edge.current .particle.now').count());
+    await expect(page.locator('.edge.closed .particle')).toHaveCount(0);
+    expect(await page.locator('.edge.current').count() > 0).toBe(await page.locator('.particle.now').count() > 0);
+  }
+  await expect(page.locator('animateMotion').first()).toBeAttached();
+  await page.getByRole('button', { name: 'Pause motion' }).click();
+  await expect(page.locator('animateMotion')).toHaveCount(0);
+  await expect(page.locator('html')).toHaveAttribute('data-motion', 'off');
+  // A change of colour that was already under way may finish; nothing may keep going.
+  await expect.poll(() => page.evaluate(() => document.getAnimations().filter((a) => a.playState === 'running').length), { timeout: 1500 }).toBe(0);
+  // The same data is still drawn, standing still.
+  await expect(page.locator('.edge.current .particle').first()).toBeVisible();
+});
+
+test('a consequence points at the map and the timeline', async ({ page }) => {
+  await page.goto('/#/case/invisible-trace/universe');
+  await decide(page, words.en);
+  await page.getByRole('button', { name: 'See the ripples' }).click();
+  await page.getByRole('button', { name: words.en.gone }).click();
+  await expect(page.locator('.dot.marked')).not.toHaveCount(0);
+  await page.locator('.chain button').first().click();
+  await expect(page.locator('.chain .on')).not.toHaveCount(0);
+  await expect(page.locator('.edge.lit')).toHaveCount(1);
+  // The original stays on screen, and the decision is marked on it.
+  await expect(page.locator('.lane.original .dot')).toHaveCount(11);
+  await expect(page.locator('.cell.decided')).toHaveCount(1);
+});
+
+test('on a phone, details open in a sheet that keeps the chosen node in view and gives focus back', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/#/case/invisible-trace/universe');
+  for (const name of ['Pocket Sky', 'Forecast cloud']) {
+    const node = page.getByRole('button', { name: new RegExp(`^${name}, `) });
+    await node.click();
+    const close = page.getByRole('button', { name: 'Close details' });
+    await expect(close).toBeFocused();
+    await page.waitForTimeout(400);
+    const [n, sheet] = [await node.boundingBox(), await page.locator('.side').boundingBox()];
+    expect(n!.y).toBeGreaterThanOrEqual(0);
+    expect(n!.y + 60).toBeLessThan(sheet!.y);
+    await page.keyboard.press('Escape');
+    await expect(close).toHaveCount(0);
+    await expect(node).toBeFocused();
+  }
 });
 
 test('an imported file is checked, copied and never executed', async ({ page }) => {
