@@ -7,9 +7,10 @@ import { isUnlocked } from '../../engine/evidenceEvaluator';
 import type { Decision, Scenario } from '../../engine/types';
 import { CompareView } from '../comparison/CompareView';
 import { EffectList } from '../comparison/EffectList';
+import { focusOf } from '../comparison/focus';
 import { Board } from '../evidence/Board';
 import { DetailPanel } from '../graph/DetailPanel';
-import { Graph, type Selection } from '../graph/Graph';
+import { Graph, type Branch, type Selection } from '../graph/Graph';
 import { GraphList, Legend } from '../graph/GraphExtras';
 import { ReportView } from '../reports/ReportView';
 import { Timeline, type Lane } from '../timeline/Timeline';
@@ -33,30 +34,58 @@ export function CaseView({ scenario, tab }: { scenario: Scenario; tab: CaseTab }
   const [selected, setSelected] = useState<Selection | null>(null);
   const [side, setSide] = useState<Side>('details');
   const [effect, setEffect] = useState<string | null>(null);
+  const [step, setStep] = useState<string | null>(null);
   const [asList, setAsList] = useState(false);
   const sideBody = useRef<HTMLDivElement>(null);
+  const stage = useRef<HTMLDivElement>(null);
   const stacked = useMedia('(max-width: 999px)');
+  const phone = useMedia('(max-width: 760px)');
+  const closeSheet = useRef<HTMLButtonElement>(null);
   // A newly opened node or panel starts at its top, where the evidence is.
   useEffect(() => void sideBody.current?.scrollTo?.(0, 0), [side, selected]);
   // Below the map on a small screen, the details would otherwise open out of sight.
   useEffect(() => {
-    if (stacked && selected) sideBody.current?.parentElement?.scrollIntoView?.({ block: 'start' });
-  }, [stacked, selected]);
+    if (stacked && !phone && selected) sideBody.current?.parentElement?.scrollIntoView?.({ block: 'start' });
+  }, [stacked, phone, selected]);
+  // On a phone they open in a sheet over the timeline, while the map stays in view above it.
+  const sheet = phone && !!selected && tab === 'universe';
+  const onMap = (s: Selection) => stage.current?.querySelector<HTMLElement>(`[data-id="${CSS.escape(`${s.kind}:${s.id}`)}"]`);
+  const firstTab = useRef(true);
+  // Every view of a case starts at its top.
+  useEffect(() => {
+    if (firstTab.current) firstTab.current = false;
+    else scrollTo(0, 0);
+  }, [tab]);
+  useEffect(() => {
+    if (!sheet || !selected) return;
+    const box = onMap(selected)?.getBoundingClientRect();
+    if (box) scrollBy(0, box.top + box.height / 2 - innerHeight * 0.24);
+  }, [sheet, selected]);
+  useEffect(() => {
+    if (sheet) closeSheet.current?.focus({ preventScroll: true });
+  }, [sheet]);
+  const leaveSheet = () => {
+    const from = selected;
+    setSelected(null);
+    if (from) requestAnimationFrame(() => onMap(from)?.focus({ preventScroll: true }));
+  };
 
   const run = lane === 'alternative' ? alternative! : original;
   const moment = stateAt(scenario, run, cursor);
-  const branch = useMemo(() => {
+  const branch = useMemo((): Branch | undefined => {
     if (!alternative || lane !== 'alternative') return undefined;
     const c = compare(scenario, original, alternative);
-    return { gone: c.closedPaths, added: c.openedPaths, altered: c.alteredPaths.map((p) => p.edge) };
+    return { gone: c.closedPaths, added: c.openedPaths, altered: c.alteredPaths.map((p) => p.edge), side: lane };
   }, [scenario, original, alternative, lane]);
-  const active = effects.find((e) => e.id === effect);
+  // Leaving the ripples also clears what they point at.
+  const { highlight, marks } = focusOf(scenario, side === 'effects' ? effects.find((e) => e.id === effect) : undefined, step);
   const solved = isSolved(scenario, progress);
   const waiting = Object.fromEntries(scenario.nodes.map((n) => [n.id, scenario.evidence.filter((e) => e.node === n.id && !progress.examined.includes(e.id) && isUnlocked(scenario, e, progress.examined)).length]));
 
   const decide = (next: Decision) => {
     updateProgress(scenario, (p) => ({ ...p, decision: next }));
     setEffect(null);
+    setStep(null);
     if (hasChanges(next)) setLane('alternative');
   };
   const select = (s: Selection | null) => { setSelected(s); setSide('details'); };
@@ -84,8 +113,8 @@ export function CaseView({ scenario, tab }: { scenario: Scenario; tab: CaseTab }
 
       <Guide scenario={scenario} tab={tab} onExamine={(id) => select({ kind: 'node', id })} onDecide={() => setSide('settings')} />
       {tab === 'universe' && (
-        <div className="workbench">
-          <div className="stage">
+        <div className={`workbench${sheet ? ' has-sheet' : ''}`}>
+          <div className="stage" ref={stage}>
             <div className="stage-bar">
               <div className="segmented" role="group" aria-label={t('View', 'Görünüm')}>
                 <button aria-pressed={!asList} onClick={() => setAsList(false)}>{t('Map', 'Harita')}</button>
@@ -100,18 +129,20 @@ export function CaseView({ scenario, tab }: { scenario: Scenario; tab: CaseTab }
               <Legend scenario={scenario} />
             </div>
             {asList ? <GraphList scenario={scenario} moment={moment} onSelect={select} />
-              : <Graph scenario={scenario} moment={moment} selected={selected} onSelect={select} waiting={waiting} branch={branch}
-                  highlight={active && { edge: active.edge, node: active.node ?? (active.edge ? undefined : scenario.events.find((e) => e.id === active.event)?.node) }}
+              : <Graph scenario={scenario} moment={moment} selected={side === 'effects' && highlight ? null : selected} onSelect={select} waiting={waiting} branch={branch}
+                  highlight={highlight}
                   label={t('Data map. The List view gives the same information as text.', 'Veri haritası. Liste görünümü aynı bilgiyi metin olarak verir.')} />}
           </div>
-          <aside className="side" aria-label={t('Details and decisions', 'Ayrıntılar ve kararlar')}>
+          {/* oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- Escape is a shortcut; the close button does the same */}
+          <aside className="side" aria-label={t('Details and decisions', 'Ayrıntılar ve kararlar')} onKeyDown={(e) => { if (sheet && e.key === 'Escape') leaveSheet(); }}>
+            {sheet && <button ref={closeSheet} className="sheet-close" onClick={leaveSheet}>{t('Close details', 'Ayrıntıyı kapat')}</button>}
             <div className="side-tabs" role="group">
               <button aria-pressed={side === 'details'} onClick={() => setSide('details')}>{t('Details', 'Ayrıntı')}</button>
               <button aria-pressed={side === 'settings'} onClick={() => setSide('settings')}>{t('Decisions', 'Kararlar')}</button>
               <button aria-pressed={side === 'effects'} onClick={() => setSide('effects')}>{t('Ripples', 'Etkiler')}{alternative && ` ${effects.filter((e) => e.kind !== 'outcomeKept').length}`}</button>
             </div>
-            <div className="side-body" ref={sideBody}>
-              {side === 'details' && (selected ? <DetailPanel scenario={scenario} run={run} moment={moment} selected={selected} onSelect={select} onSettings={() => setSide('settings')} />
+            <div className="side-body" ref={sideBody} key={side}>
+              {side === 'details' && (selected ? <DetailPanel scenario={scenario} run={run} moment={moment} selected={selected} onSelect={select} onJump={move} onSettings={() => setSide('settings')} />
                 : <Briefing scenario={scenario} />)}
               {side === 'settings' && (
                 <>
@@ -125,7 +156,7 @@ export function CaseView({ scenario, tab }: { scenario: Scenario; tab: CaseTab }
                 <>
                   <h2>{t('What your decision set off', 'Kararının tetiklediği')}</h2>
                   <p>{t('Pick one to see why. Only dependencies defined in the model count as causes.', 'Nedenini görmek için birini seç. Yalnızca modelde tanımlı bağımlılıklar neden sayılır.')}</p>
-                  <EffectList effects={effects} open={effect} onOpen={(e) => { setEffect(e?.id ?? null); setAsList(false); }} />
+                  <EffectList effects={effects} open={effect} onOpen={(e) => { setEffect(e?.id ?? null); setStep(null); setAsList(false); }} step={step} onStep={setStep} />
                 </>
               ) : (
                 <>
@@ -136,7 +167,7 @@ export function CaseView({ scenario, tab }: { scenario: Scenario; tab: CaseTab }
               ))}
             </div>
           </aside>
-          <Timeline {...timeline} onFork={(after) => { decide(withFork(decision, after)); setSide('settings'); }} />
+          <Timeline {...timeline} marks={marks} onFork={(after) => { decide(withFork(decision, after)); setSide('settings'); }} />
         </div>
       )}
       {tab === 'board' && <Board scenario={scenario} />}
