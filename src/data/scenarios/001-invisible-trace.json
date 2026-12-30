@@ -1,0 +1,108 @@
+{
+  "schemaVersion": 1,
+  "id": "invisible-trace",
+  "number": "001",
+  "title": { "en": "The Invisible Trace", "tr": "Görünmez İz" },
+  "description": {
+    "en": "Deniz switched off location for a weather app. Minutes later it still suggested the right region: “Near Mavikent?”",
+    "tr": "Deniz bir hava durumu uygulamasında konumu kapattı. Birkaç dakika sonra uygulama yine de doğru bölgeyi önerdi: “Mavikent yakınında mısın?”"
+  },
+  "question": { "en": "How did the app know the region Deniz never shared?", "tr": "Uygulama, Deniz’in paylaşmadığı bölgeyi nereden bildi?" },
+  "topic": { "en": "Location permission and approximate region", "tr": "Konum izni ve yaklaşık bölge" },
+  "minutes": 8,
+  "difficulty": 1,
+  "dataTypes": [
+    { "id": "location", "label": { "en": "Device location", "tr": "Cihaz konumu" }, "glyph": "diamond" },
+    { "id": "city", "label": { "en": "Chosen city", "tr": "Seçilen şehir" }, "glyph": "square" },
+    { "id": "connection", "label": { "en": "Connection address", "tr": "Bağlantı adresi" }, "glyph": "triangle" },
+    { "id": "region", "label": { "en": "Approximate region", "tr": "Yaklaşık bölge" }, "glyph": "bar" },
+    { "id": "forecast", "label": { "en": "Forecast", "tr": "Hava tahmini" }, "glyph": "circle" }
+  ],
+  "settings": [
+    {
+      "id": "location",
+      "label": { "en": "Location permission", "tr": "Konum izni" },
+      "description": { "en": "Decides whether the phone hands its own location to the app.", "tr": "Telefonun kendi konumunu uygulamaya verip vermeyeceğini belirler." },
+      "options": [
+        { "value": "off", "label": { "en": "Off", "tr": "Kapalı" } },
+        { "value": "approximate", "label": { "en": "Approximate", "tr": "Yaklaşık" } },
+        { "value": "precise", "label": { "en": "Precise", "tr": "Kesin" } }
+      ],
+      "default": "approximate"
+    },
+    {
+      "id": "savedCity",
+      "label": { "en": "Use saved city", "tr": "Kayıtlı şehri kullan" },
+      "description": { "en": "Deniz typed “Ardıçlı” by hand last week. The app can use it for the forecast.", "tr": "Deniz geçen hafta elle “Ardıçlı” yazdı. Uygulama tahmin için bunu kullanabilir." },
+      "default": true
+    },
+    {
+      "id": "regionGuess",
+      "label": { "en": "Suggest region from connection", "tr": "Bağlantıdan bölge öner" },
+      "description": { "en": "Lets the weather service estimate a rough region from the address the connection comes from.", "tr": "Hava servisinin, bağlantının geldiği adresten kabaca bir bölge tahmin etmesine izin verir." },
+      "default": true
+    }
+  ],
+  "nodes": [
+    { "id": "deniz", "kind": "person", "x": 90, "y": 330, "label": { "en": "Deniz", "tr": "Deniz" }, "role": { "en": "A fictional person who wants a forecast without sharing a location.", "tr": "Konumunu paylaşmadan hava tahmini almak isteyen kurgusal kişi." } },
+    { "id": "phone", "kind": "device", "x": 280, "y": 150, "label": { "en": "Deniz’s phone", "tr": "Deniz’in telefonu" }, "role": { "en": "Knows its own location and hands it to an app only if the permission allows it.", "tr": "Kendi konumunu bilir; bir uygulamaya yalnızca izin varsa verir." }, "sources": ["ssd-android", "android-location"] },
+    { "id": "app", "kind": "app", "x": 400, "y": 440, "label": { "en": "Pocket Sky", "tr": "Cep Göğü" }, "role": { "en": "The weather app. It asks for forecasts and shows suggestions.", "tr": "Hava durumu uygulaması. Tahmin ister ve öneri gösterir." }, "sources": ["android-location"] },
+    { "id": "server", "kind": "server", "x": 660, "y": 330, "label": { "en": "Weather server", "tr": "Hava sunucusu" }, "role": { "en": "Answers the app. To answer at all, it has to see the address the request came from.", "tr": "Uygulamaya yanıt verir. Yanıtlayabilmek için isteğin geldiği adresi görmek zorundadır." }, "sources": ["ssd-encryption"] },
+    { "id": "estimator", "kind": "thirdparty", "x": 890, "y": 150, "label": { "en": "Region estimator", "tr": "Bölge tahmincisi" }, "role": { "en": "A separate company that matches connection addresses with rough regions. Its guesses can be wrong.", "tr": "Bağlantı adreslerini kabaca bölgelerle eşleştiren ayrı bir şirket. Tahminleri yanılabilir." } },
+    { "id": "archive", "kind": "cloud", "x": 890, "y": 490, "label": { "en": "Forecast cloud", "tr": "Tahmin bulutu" }, "role": { "en": "Stores forecasts for every region. Holds nothing about people.", "tr": "Her bölgenin tahminini saklar. Kişilerle ilgili bir şey tutmaz." } }
+  ],
+  "edges": [
+    { "id": "use", "from": "deniz", "to": "app", "label": { "en": "Opens and uses", "tr": "Açar ve kullanır" }, "carries": [{ "type": "city" }], "protection": "local", "bend": 34 },
+    { "id": "gps", "from": "phone", "to": "app", "label": { "en": "Location reading", "tr": "Konum okuması" }, "carries": [{ "type": "location" }], "when": { "not": { "setting": "location", "equals": "off" } }, "protection": "local", "bend": -46, "note": { "en": "With “Approximate”, the app receives a wide area instead of a point.", "tr": "“Yaklaşık” seçiliyken uygulama bir nokta yerine geniş bir alan alır." } },
+    { "id": "store", "from": "phone", "to": "app", "label": { "en": "Saved app setting", "tr": "Kayıtlı uygulama ayarı" }, "carries": [{ "type": "city" }], "when": { "setting": "savedCity", "equals": true }, "protection": "local", "bend": 46 },
+    { "id": "request", "from": "app", "to": "server", "label": { "en": "Forecast request", "tr": "Tahmin isteği" }, "carries": [{ "type": "connection" }, { "type": "city", "when": { "setting": "savedCity", "equals": true } }], "protection": "encrypted", "bend": -40, "note": { "en": "Encryption protects the request on the way. The server still sees which address it came from.", "tr": "Şifreleme isteği yolda korur. Sunucu yine de hangi adresten geldiğini görür." } },
+    { "id": "attach", "from": "app", "to": "server", "label": { "en": "Location field", "tr": "Konum alanı" }, "carries": [{ "type": "location" }], "when": { "not": { "setting": "location", "equals": "off" } }, "protection": "encrypted", "bend": -120 },
+    { "id": "lookup", "from": "server", "to": "estimator", "label": { "en": "Region lookup", "tr": "Bölge sorgusu" }, "carries": [{ "type": "connection" }], "when": { "setting": "regionGuess", "equals": true }, "protection": "unknown", "bend": -44, "note": { "en": "Nothing in the case says how this company-to-company transfer is protected.", "tr": "Şirketler arasındaki bu aktarımın nasıl korunduğuna dair vakada bilgi yok." } },
+    { "id": "guess", "from": "estimator", "to": "server", "label": { "en": "Estimated region", "tr": "Tahmini bölge" }, "carries": [{ "type": "region" }], "when": { "setting": "regionGuess", "equals": true }, "protection": "unknown", "bend": -44 },
+    { "id": "fetch", "from": "archive", "to": "server", "label": { "en": "Regional forecast", "tr": "Bölge tahmini" }, "carries": [{ "type": "forecast" }], "protection": "encrypted", "bend": 34 },
+    { "id": "answer", "from": "server", "to": "app", "label": { "en": "Forecast and suggestion", "tr": "Tahmin ve öneri" }, "carries": [{ "type": "forecast" }, { "type": "region", "when": { "setting": "regionGuess", "equals": true } }], "protection": "encrypted", "bend": -40 },
+    { "id": "show", "from": "app", "to": "deniz", "label": { "en": "What the screen shows", "tr": "Ekranda görünen" }, "carries": [{ "type": "forecast" }, { "type": "region", "when": { "any": [{ "setting": "regionGuess", "equals": true }, { "not": { "setting": "location", "equals": "off" } }] } }], "protection": "local", "bend": 34 }
+  ],
+  "events": [
+    { "id": "open", "time": "09:00", "kind": "user", "edge": "use", "node": "deniz", "title": { "en": "Deniz opens Pocket Sky", "tr": "Deniz, Cep Göğü’nü açar" }, "detail": { "en": "The app starts. Nothing has been sent anywhere yet.", "tr": "Uygulama başlar. Henüz hiçbir yere bir şey gönderilmedi." } },
+    { "id": "deny", "time": "09:01", "kind": "setting", "node": "phone", "set": { "setting": "location", "value": "off" }, "title": { "en": "Location permission switched off", "tr": "Konum izni kapatılır" }, "detail": { "en": "Deniz opens the phone’s settings and turns the permission off for this app.", "tr": "Deniz telefonun ayarlarını açar ve bu uygulamanın iznini kapatır." } },
+    { "id": "read-location", "time": "09:02", "kind": "local", "edge": "gps", "node": "phone", "title": { "en": "Phone gives its location to the app", "tr": "Telefon konumunu uygulamaya verir" }, "detail": { "en": "The permission allows it, so the app receives a location reading.", "tr": "İzin verildiği için uygulama bir konum okuması alır." }, "traces": [{ "node": "app", "type": "location", "persistence": "transient" }] },
+    { "id": "read-city", "time": "09:02", "kind": "local", "edge": "store", "node": "phone", "title": { "en": "App reads the saved city", "tr": "Uygulama kayıtlı şehri okur" }, "detail": { "en": "The app finds “Ardıçlı”, typed by hand last week. This stays on the phone.", "tr": "Uygulama geçen hafta elle yazılan “Ardıçlı”yı bulur. Bu adım telefonun içinde kalır." }, "traces": [{ "node": "app", "type": "city", "persistence": "transient" }] },
+    { "id": "send-request", "time": "09:03", "kind": "transfer", "edge": "request", "node": "app", "title": { "en": "Forecast request goes to the server", "tr": "Tahmin isteği sunucuya gider" }, "detail": { "en": "Like any connection, it arrives with a sender address so that the reply can find its way back.", "tr": "Her bağlantı gibi, yanıtın geri dönebilmesi için bir gönderen adresiyle ulaşır." }, "traces": [{ "node": "server", "type": "connection", "persistence": "transient" }] },
+    { "id": "send-location", "time": "09:03", "kind": "transfer", "edge": "attach", "node": "app", "requires": ["read-location"], "title": { "en": "Device location is added to the request", "tr": "Cihaz konumu isteğe eklenir" }, "detail": { "en": "The server now holds a location that came from the phone itself.", "tr": "Sunucuda artık doğrudan telefondan gelen bir konum var." }, "traces": [{ "node": "server", "type": "location", "persistence": "transient" }] },
+    { "id": "lookup-region", "time": "09:04", "kind": "transfer", "edge": "lookup", "node": "server", "requires": ["send-request"], "title": { "en": "Server asks the estimator about the address", "tr": "Sunucu adresi tahminciye sorar" }, "detail": { "en": "The connection address goes to another company. The app’s screen does not mention it.", "tr": "Bağlantı adresi başka bir şirkete gider. Uygulama ekranında bundan söz edilmez." }, "traces": [{ "node": "estimator", "type": "connection", "persistence": "persistent" }] },
+    { "id": "return-region", "time": "09:04", "kind": "transfer", "edge": "guess", "node": "estimator", "requires": ["lookup-region"], "title": { "en": "Estimator answers: around Mavikent", "tr": "Tahminci yanıtlar: Mavikent çevresi" }, "detail": { "en": "A rough estimate covering a wide area, not a position.", "tr": "Bir konum değil, geniş bir alanı kapsayan kaba bir tahmin." }, "traces": [{ "node": "server", "type": "region", "persistence": "transient" }] },
+    { "id": "fetch-forecast", "time": "09:05", "kind": "transfer", "edge": "fetch", "node": "archive", "requires": ["send-request"], "when": { "any": [{ "setting": "savedCity", "equals": true }, { "setting": "regionGuess", "equals": true }, { "not": { "setting": "location", "equals": "off" } }] }, "title": { "en": "Server fetches the forecast", "tr": "Sunucu tahmini getirir" }, "detail": { "en": "At least one source told the server which area to look up.", "tr": "Kaynaklardan en az biri sunucuya hangi alana bakacağını söyledi." } },
+    { "id": "send-answer", "time": "09:05", "kind": "transfer", "edge": "answer", "node": "server", "requires": ["fetch-forecast"], "title": { "en": "Forecast returns to the app", "tr": "Tahmin uygulamaya döner" }, "detail": { "en": "The reply carries the forecast, and a suggested region if one was estimated.", "tr": "Yanıt tahmini, varsa önerilen bölgeyle birlikte taşır." } },
+    { "id": "show-forecast", "time": "09:06", "kind": "user", "edge": "show", "node": "app", "requires": ["read-city", "send-answer"], "title": { "en": "Forecast for Ardıçlı appears", "tr": "Ardıçlı için hava tahmini belirir" }, "detail": { "en": "The city Deniz chose by hand is enough for a useful forecast.", "tr": "İşe yarar bir tahmin için Deniz’in elle seçtiği şehir yeterli." } },
+    { "id": "show-suggestion", "time": "09:06", "kind": "user", "edge": "show", "node": "app", "requires": ["return-region", "send-answer"], "title": { "en": "“Near Mavikent?” appears", "tr": "“Mavikent yakınında mısın?” belirir" }, "detail": { "en": "The suggestion that made Deniz open this case.", "tr": "Deniz’in bu vakayı açmasına neden olan öneri." } },
+    { "id": "show-nearby", "time": "09:06", "kind": "user", "edge": "show", "node": "app", "requires": ["send-location", "send-answer"], "title": { "en": "Forecast for the phone’s location appears", "tr": "Telefonun konumuna göre tahmin belirir" }, "detail": { "en": "This one uses the location Deniz’s phone supplied with permission.", "tr": "Bu tahmin, telefonun izinle verdiği konuma dayanır." } },
+    { "id": "ask-city", "time": "09:07", "kind": "user", "edge": "show", "node": "app", "when": { "all": [{ "setting": "savedCity", "equals": false }, { "setting": "regionGuess", "equals": false }, { "setting": "location", "equals": "off" }] }, "title": { "en": "App asks Deniz to type a city", "tr": "Uygulama Deniz’den şehir yazmasını ister" }, "detail": { "en": "With no source left, the app has to ask. Deniz decides what to share.", "tr": "Hiçbir kaynak kalmayınca uygulama sormak zorunda kalır. Ne paylaşacağına Deniz karar verir." } }
+  ],
+  "evidence": [
+    { "id": "E1", "stage": 1, "time": "09:01", "node": "phone", "event": "deny", "source": { "en": "Permission log", "tr": "İzin kaydı" }, "title": { "en": "The permission is off", "tr": "İzin kapalı" }, "observation": { "en": "Pocket Sky’s location permission changed from Approximate to Off at 09:01. The log does not say whether the app kept an older reading.", "tr": "Cep Göğü’nün konum izni 09:01’de Yaklaşık’tan Kapalı’ya geçti. Kayıt, uygulamada eski bir okumanın kalıp kalmadığını söylemiyor." }, "supports": [], "contradicts": ["H1"] },
+    { "id": "E2", "stage": 1, "time": "09:06", "node": "app", "event": "show-suggestion", "source": { "en": "Screen capture", "tr": "Ekran görüntüsü" }, "title": { "en": "The suggestion", "tr": "Öneri" }, "observation": { "en": "The app shows “Near Mavikent?”. It names a region, not a street or a neighbourhood.", "tr": "Uygulama “Mavikent yakınında mısın?” diyor. Bir sokak ya da mahalle değil, bir bölge adı veriyor." }, "supports": ["H3"], "contradicts": [] },
+    { "id": "E3", "stage": 1, "time": "09:02", "node": "phone", "event": "read-city", "source": { "en": "App setting", "tr": "Uygulama ayarı" }, "title": { "en": "The city typed by hand", "tr": "Elle yazılan şehir" }, "observation": { "en": "The saved city is “Ardıçlı”. Deniz typed it last week, before a trip.", "tr": "Kayıtlı şehir “Ardıçlı”. Deniz geçen hafta bir yolculuktan önce yazmış." }, "supports": [], "contradicts": ["H2"] },
+    { "id": "E4", "stage": 2, "time": "09:03", "node": "app", "event": "send-request", "source": { "en": "Request record", "tr": "İstek kaydı" }, "title": { "en": "The location field is empty", "tr": "Konum alanı boş" }, "observation": { "en": "The 09:03 request has an empty location field and no stored reading. It contains “Ardıçlı” and, like every connection, a sender address.", "tr": "09:03 isteğinde konum alanı boş, saklanmış bir okuma da yok. İçinde “Ardıçlı” ve her bağlantıdaki gibi bir gönderen adresi var." }, "supports": ["H3"], "contradicts": ["H1"] },
+    { "id": "E5", "stage": 2, "time": "09:03", "node": "server", "source": { "en": "Service setting", "tr": "Servis ayarı" }, "title": { "en": "“Suggest region from connection” is on", "tr": "“Bağlantıdan bölge öner” açık" }, "observation": { "en": "A setting deep in the app’s menu is on by default. It shows the feature could run, not that it did.", "tr": "Uygulama menüsünün derinlerindeki bir ayar varsayılan olarak açık. Özelliğin çalışabileceğini gösterir, çalıştığını değil." }, "supports": ["H3"], "contradicts": [] },
+    { "id": "E6", "stage": 3, "time": "09:04", "node": "estimator", "event": "return-region", "source": { "en": "Connection record", "tr": "Bağlantı kaydı" }, "title": { "en": "The estimator’s answer", "tr": "Tahmincinin yanıtı" }, "observation": { "en": "The server sent the connection address to the estimator. The answer was “around Mavikent, wide area”.", "tr": "Sunucu bağlantı adresini tahminciye göndermiş. Yanıt: “Mavikent çevresi, geniş alan”." }, "supports": ["H3"], "contradicts": [] }
+  ],
+  "relations": [
+    { "between": ["E1", "E4"], "why": { "en": "The permission went off at 09:01 and the 09:03 request carried no location. The model links them: with the permission off, the phone hands nothing over.", "tr": "İzin 09:01’de kapandı, 09:03 isteğinde de konum yoktu. Model ikisini bağlar: izin kapalıyken telefon konum vermez." } },
+    { "between": ["E2", "E3"], "why": { "en": "The two city names differ. A suggestion taken from the saved city would have said Ardıçlı.", "tr": "İki şehir adı farklı. Öneri kayıtlı şehirden gelseydi Ardıçlı derdi." } },
+    { "between": ["E5", "E6"], "why": { "en": "The setting allows the lookup and the record shows that it took place.", "tr": "Ayar sorguya izin verir, kayıt da sorgunun yapıldığını gösterir." } },
+    { "between": ["E2", "E6"], "why": { "en": "The same region appears in the estimator’s answer two minutes before it appears on the screen, and the model passes one to the other.", "tr": "Aynı bölge, ekranda görünmeden iki dakika önce tahmincinin yanıtında geçiyor ve model birini diğerine aktarıyor." } },
+    { "between": ["E4", "E6"], "why": { "en": "The sender address in the request is what the server passed on to the estimator.", "tr": "Sunucunun tahminciye ilettiği şey, istekteki gönderen adresi." } }
+  ],
+  "hypotheses": [
+    { "id": "H1", "statement": { "en": "The app used the phone’s location", "tr": "Uygulama telefonun konumunu kullandı" }, "supportedBy": [], "contradictedBy": [["E1", "E4"]], "explain": { "contradicted": { "en": "The permission was off before the request was made, and the request carried neither a location nor an older stored reading. Both cards are needed: the permission log alone leaves an old reading possible.", "tr": "İzin, istekten önce kapalıydı; istekte ne konum ne de saklanmış eski bir okuma vardı. İki kart da gerekli: tek başına izin kaydı, eski bir okumanın kullanılmış olmasını dışlamaz." }, "insufficient": { "en": "A closed permission makes this less likely, but an older reading could still have been used. Check what the request actually contained.", "tr": "Kapalı izin bunu zayıflatır ama eski bir okuma kullanılmış olabilir. İsteğin içinde gerçekte ne olduğuna bak." } } },
+    { "id": "H2", "statement": { "en": "The app used the city Deniz typed", "tr": "Uygulama Deniz’in yazdığı şehri kullandı" }, "supportedBy": [], "contradictedBy": [["E2", "E3"]], "explain": { "contradicted": { "en": "The saved city is Ardıçlı, but the suggestion says Mavikent. The saved city was used for the forecast, not for this suggestion.", "tr": "Kayıtlı şehir Ardıçlı, öneri ise Mavikent diyor. Kayıtlı şehir tahmin için kullanıldı, bu öneri için değil." }, "insufficient": { "en": "Compare the city that was typed with the region that was suggested.", "tr": "Yazılan şehirle önerilen bölgeyi karşılaştır." } } },
+    { "id": "H3", "statement": { "en": "The region was estimated from the connection", "tr": "Bölge, bağlantıdan tahmin edildi" }, "supportedBy": [["E2", "E6"]], "contradictedBy": [], "explain": { "supported": { "en": "The server passed the connection address to the estimator, got “around Mavikent” back, and the same region appeared on the screen. The location permission governs the phone’s own location. It does not cover what a connection reveals.", "tr": "Sunucu bağlantı adresini tahminciye verdi, “Mavikent çevresi” yanıtını aldı ve aynı bölge ekranda göründü. Konum izni telefonun kendi konumunu yönetir; bir bağlantının açığa çıkardığını kapsamaz." }, "insufficient": { "en": "A setting shows that something can happen, not that it did. Look for a record of the lookup, and match its answer with the screen.", "tr": "Bir ayar bir şeyin olabileceğini gösterir, olduğunu değil. Sorgunun kaydını bul ve yanıtını ekranla eşleştir." } } },
+    { "id": "H4", "statement": { "en": "Someone Deniz knows told the app", "tr": "Deniz’in bir tanıdığı uygulamaya söyledi" }, "supportedBy": [], "contradictedBy": [], "explain": { "insufficient": { "en": "No card in this case speaks for or against this. “We have no evidence” is not the same as “it did not happen”, so it stays open.", "tr": "Bu vakada bunu destekleyen ya da çürüten kart yok. “Kanıtımız yok” ile “olmadı” aynı şey değildir; bu yüzden açık kalır." } } }
+  ],
+  "outcomes": [
+    { "id": "forecast", "label": { "en": "Seeing a forecast", "tr": "Hava tahminini görme" }, "anyOf": ["show-forecast", "show-suggestion", "show-nearby"] },
+    { "id": "suggestion", "label": { "en": "Region suggestion without permission", "tr": "İzinsiz bölge önerisi" }, "anyOf": ["show-suggestion"] }
+  ],
+  "sources": ["ssd-android", "android-location", "ssd-encryption", "ssd-vpn"]
+}
