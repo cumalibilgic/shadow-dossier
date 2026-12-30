@@ -38,7 +38,7 @@ export function CompareView({ effects, onDecide, ...timeline }: Props) {
     const node = (n: string) => tx(scenario.nodes.find((x) => x.id === n)!.label);
     return `${node(e.from)} → ${node(e.to)}: ${tx(e.label)}`;
   };
-  const group = (...kinds: Effect['kind'][]) => effects.filter((e) => kinds.includes(e.kind));
+  const group = (...kinds: Effect['kind'][]) => kinds.flatMap((kind) => effects.filter((e) => e.kind === kind));
   const groups: [string, Effect[]][] = [
     [t('For the people involved', 'İnsanlar açısından'), group('outcomeLost', 'outcomeGained', 'outcomeKept')],
     [t('Events that did not happen', 'Oluşmayan olaylar'), group('eventMissing')],
