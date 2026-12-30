@@ -49,8 +49,8 @@ export function App() {
             {motion ? t('Pause motion', 'Hareketi durdur') : t('Play motion', 'Hareketi başlat')}
           </button>
           <div className="segmented" role="group" aria-label={t('Language', 'Dil')}>
-            <button lang="en" aria-label="English" aria-pressed={lang === 'en'} onClick={() => setLang('en')}>EN</button>
-            <button lang="tr" aria-label="Türkçe" aria-pressed={lang === 'tr'} onClick={() => setLang('tr')}>TR</button>
+            <button lang="en" aria-label="EN, English" aria-pressed={lang === 'en'} onClick={() => setLang('en')}>EN</button>
+            <button lang="tr" aria-label="TR, Türkçe" aria-pressed={lang === 'tr'} onClick={() => setLang('tr')}>TR</button>
           </div>
         </div>
       </header>

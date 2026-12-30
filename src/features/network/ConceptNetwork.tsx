@@ -26,7 +26,7 @@ export function ConceptNetwork({ selected }: { selected: string }) {
             <a key={c.id} href={`#/network/${c.id}`} className={`concept${c === concept ? ' on' : near.has(c.id) ? ' near' : ''}`} aria-current={c === concept ? 'true' : undefined} aria-label={tx(c.label)}>
               <circle cx={p.x} cy={p.y} r="56" />
               {c.cases.length > 0 && <circle className="inner" cx={p.x} cy={p.y} r="49" />}
-              <text x={p.x} y={p.y - (lines.length - 1) * 9.5 + 6}>{lines.map((l, i) => <tspan key={l} x={p.x} dy={i ? 19 : 0}>{l}</tspan>)}</text>
+              <text x={p.x} y={p.y - (lines.length - 1) * 9.5 + 6}>{lines.map((l, i) => <tspan key={l} x={p.x} dy={i ? 19 : 0}>{`${l} `}</tspan>)}</text>
             </a>
           );
         })}

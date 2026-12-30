@@ -64,7 +64,7 @@ it('solves case 001, tries an alternative and reaches the report', async () => {
 });
 
 it('switches the whole interface to Turkish and remembers it', async () => {
-  await click('Türkçe');
+  await click('TR, Türkçe');
   expect(text()).toContain('Dijital İz Araştırma Laboratuvarı');
   expect(document.documentElement.lang).toBe('tr');
   expect(JSON.parse(localStorage.getItem(STORAGE_KEY)!).lang).toBe('tr');

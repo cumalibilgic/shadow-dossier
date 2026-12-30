@@ -27,7 +27,7 @@ export function Graph({ scenario, moment, selected, onSelect, highlight, waiting
   const { t, tx, lang, motion } = useApp();
   const narrow = useMedia('(max-width: 760px)');
   const portrait = narrow && !compact;
-  const { x: left, y: top, W, H } = bounds(scenario, portrait);
+  const { x: left, y: top, W, H } = bounds(scenario, portrait, narrow && compact ? 130 : 85);
   const [view, setView] = useState({ k: 1, x: 0, y: 0 });
   const svg = useRef<SVGSVGElement>(null);
   const drag = useRef<{ x: number; y: number; moved: boolean } | null>(null);
@@ -125,7 +125,7 @@ export function Graph({ scenario, moment, selected, onSelect, highlight, waiting
             const showLabel = !compact && (lit || state.current || hover === edge.id);
             const change = branch?.gone.includes(edge.id) ? 'gone' : branch?.added.includes(edge.id) ? 'added' : branch?.altered.includes(edge.id) ? 'altered' : null;
             const changeText = change && { gone: t('no longer used in this branch', 'bu dalda artık kullanılmıyor'), added: t('new in this branch', 'bu dalda yeni'), altered: t('different in this branch', 'bu dalda farklı') }[change];
-            const aside = selected?.kind === 'node' && selected.id !== edge.from && selected.id !== edge.to;
+            const aside = !state.current && selected?.kind === 'node' && selected.id !== edge.from && selected.id !== edge.to;
             const name = [`${tx(from.label)} → ${tx(to.label)}: ${tx(edge.label)}`, statusText(state.status, lang), changeText].filter(Boolean).join(', ');
             return (
               <g key={edge.id} className={`edge ${state.status}${flowing ? ' used' : ''}${state.current ? ' current' : ''}${lit ? ' lit' : ''}${aside ? ' aside' : ''}`}
@@ -162,7 +162,8 @@ export function Graph({ scenario, moment, selected, onSelect, highlight, waiting
             const active = currentEvent && (currentEvent.node === n.id || scenario.edges.some((e) => e.id === currentEvent.edge && e.to === n.id));
             const keeps = [...new Map(moment.persistent.filter((x) => x.node === n.id).map((x) => [`${x.type}${x.readable}`, x])).values()];
             const count = waiting[n.id] ?? 0;
-            const name = [tx(n.label), kindLabel(n.kind, lang), keeps.length ? t(`keeps ${keeps.length} kind(s) of data`, `${keeps.length} tür veri saklıyor`) : '', count ? t(`${count} evidence card(s) to examine`, `incelenecek ${count} kanıt kartı`) : ''].filter(Boolean).join(', ');
+            // Read in the order it is drawn: the label, then the number on the tag.
+            const name = [tx(n.label), count ? t(`${count} evidence card(s) to examine`, `${count} kanıt kartı incelenmeyi bekliyor`) : '', kindLabel(n.kind, lang), keeps.length ? t(`keeps ${keeps.length} kind(s) of data`, `${keeps.length} tür veri saklıyor`) : ''].filter(Boolean).join(', ');
             const on = (selected?.kind === 'node' && selected.id === n.id) || highlight?.node === n.id;
             return (
               <g key={n.id} className={`node ${n.kind}${on ? ' lit' : ''}`} transform={`translate(${p.x} ${p.y})`} {...pressable({ kind: 'node', id: n.id }, name)}>
@@ -175,8 +176,8 @@ export function Graph({ scenario, moment, selected, onSelect, highlight, waiting
                     {keeps.map((k, i) => <g key={i} transform={`translate(${(i - (keeps.length - 1) / 2) * 21} 0)`}><DataGlyph glyph={glyphs.get(k.type)!} readable={k.readable} /></g>)}
                   </g>
                 )}
+                <text className="node-label" y="60">{`${tx(n.label)} `}</text>
                 {count > 0 && <g className="tag" transform="translate(34 -30)"><path d="M-11-12h16l9 12-9 12h-16z" /><text x="-1" y="5.5">{count}</text></g>}
-                <text className="node-label" y="60">{tx(n.label)}</text>
               </g>
             );
           })}
@@ -194,13 +195,13 @@ export function Graph({ scenario, moment, selected, onSelect, highlight, waiting
 }
 
 /** The area the nodes occupy, with room for labels, shelves and curves. */
-function bounds(scenario: Scenario, portrait: boolean) {
+function bounds(scenario: Scenario, portrait: boolean, side: number) {
   const points = scenario.nodes.map((n) => place(n, portrait));
   const xs = points.map((p) => p.x);
   const ys = points.map((p) => p.y);
-  const x = Math.min(...xs) - 85;
+  const x = Math.min(...xs) - side;
   const y = Math.min(...ys) - 82;
-  return { x, y, W: Math.max(500, Math.max(...xs) + 85 - x), H: Math.max(320, Math.max(...ys) + 82 - y) };
+  return { x, y, W: Math.max(500, Math.max(...xs) + side - x), H: Math.max(320, Math.max(...ys) + 82 - y) };
 }
 
 function clampView(v: { k: number; x: number; y: number }, W: number, H: number) {

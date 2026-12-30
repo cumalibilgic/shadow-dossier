@@ -257,7 +257,7 @@ input[type='range'], input[type='checkbox'] { accent-color: var(--cyan); }
 .lanes { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: .9rem; align-items: center; }
 .lane-label { font-size: .92rem; font-weight: 600; color: var(--muted); }
 .lane-label.alt { color: var(--violet); }
-.lanes input { width: calc(100% - 100% / var(--n) + 1rem); margin: 0 calc(50% / var(--n) - .5rem); height: 1.1rem; }
+.lanes input { width: calc(100% - 100% / var(--n) + 1rem); margin: 0 calc(50% / var(--n) - .5rem); height: 1.5rem; }
 .lane, .times { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); }
 .cell { position: relative; height: 1.85rem; display: grid; place-items: center; }
 .cell.line::before { content: ''; position: absolute; inset: 50% 0 auto; border-top: 2px solid var(--cyan); }
@@ -407,7 +407,10 @@ code { font-size: .92em; color: var(--amber); }
   .cards { gap: 1rem; }
 }
 @media (max-width: 760px) {
-  .topbar { flex-wrap: wrap; }
+  .topbar { flex-wrap: wrap; column-gap: .5rem; }
+  .topbar-tools { gap: .25rem; }
+  .brand { font-size: 1.35rem; gap: .45rem; }
+  .topbar-tools button { padding-inline: .6rem; }
   .topbar nav { order: 3; flex-basis: 100%; }
   .topbar nav a { flex: 1; text-align: center; }
   .topbar-tools { margin-inline-start: auto; }
