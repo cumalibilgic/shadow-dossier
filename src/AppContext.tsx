@@ -13,10 +13,14 @@ interface AppState {
   tx: (text: Text) => string;
   motion: boolean;
   setMotion: (on: boolean) => void;
+  hints: boolean;
+  setHints: (on: boolean) => void;
   scenarios: Scenario[];
   progressOf: (scenario: Scenario) => CaseProgress;
   updateProgress: (scenario: Scenario, change: (p: CaseProgress) => CaseProgress) => void;
   resetProgress: (id: string) => void;
+  /** Clears progress in every case. Cases built in the studio stay. */
+  resetAll: () => void;
   saveCustom: (scenario: Scenario) => void;
   deleteCustom: (id: string) => void;
   draft: Scenario | null;
@@ -79,10 +83,13 @@ export function AppProvider({ children, initial }: { children: ReactNode; initia
       tx: (text) => pick(text, lang),
       motion: saved.motion ?? !reduced,
       setMotion: (motion) => setSaved((s) => ({ ...s, motion })),
+      hints: saved.hints,
+      setHints: (hints) => setSaved((s) => ({ ...s, hints })),
       scenarios: [...SCENARIOS, ...saved.custom.filter((c) => !isBuiltIn(c.id))],
       progressOf,
       updateProgress,
       resetProgress: (id) => setSaved((s) => ({ ...s, cases: withoutCase(s, id) })),
+      resetAll: () => setSaved((s) => ({ ...s, cases: {} })),
       saveCustom: (scenario) => setSaved((s) => ({ ...s, custom: [...s.custom.filter((c) => c.id !== scenario.id), scenario] })),
       deleteCustom: (id) => setSaved((s) => ({ ...s, custom: s.custom.filter((c) => c.id !== id), cases: withoutCase(s, id) })),
       draft: saved.draft,

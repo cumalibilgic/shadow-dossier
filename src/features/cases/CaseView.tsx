@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { useApp } from '../../AppContext';
+import { useApp, useMedia } from '../../AppContext';
 import { hasChanges, runBranches, withFork } from '../../engine/branchEngine';
-import { describeEffects } from '../../engine/comparisonEngine';
+import { compare, describeEffects } from '../../engine/comparisonEngine';
 import { stateAt } from '../../engine/eventEngine';
-import { isUnlocked, judge } from '../../engine/evidenceEvaluator';
+import { isUnlocked } from '../../engine/evidenceEvaluator';
 import type { Decision, Scenario } from '../../engine/types';
 import { CompareView } from '../comparison/CompareView';
 import { EffectList } from '../comparison/EffectList';
@@ -13,6 +13,8 @@ import { Graph, type Selection } from '../graph/Graph';
 import { GraphList, Legend } from '../graph/GraphExtras';
 import { ReportView } from '../reports/ReportView';
 import { Timeline, type Lane } from '../timeline/Timeline';
+import { Guide } from './Guide';
+import { isSolved } from './nextStep';
 import { SettingsPanel } from './SettingsPanel';
 
 export type CaseTab = 'universe' | 'board' | 'compare' | 'report';
@@ -33,12 +35,23 @@ export function CaseView({ scenario, tab }: { scenario: Scenario; tab: CaseTab }
   const [effect, setEffect] = useState<string | null>(null);
   const [asList, setAsList] = useState(false);
   const sideBody = useRef<HTMLDivElement>(null);
+  const stacked = useMedia('(max-width: 999px)');
   // A newly opened node or panel starts at its top, where the evidence is.
   useEffect(() => void sideBody.current?.scrollTo?.(0, 0), [side, selected]);
+  // Below the map on a small screen, the details would otherwise open out of sight.
+  useEffect(() => {
+    if (stacked && selected) sideBody.current?.parentElement?.scrollIntoView?.({ block: 'start' });
+  }, [stacked, selected]);
 
-  const moment = stateAt(scenario, lane === 'alternative' ? alternative! : original, cursor);
+  const run = lane === 'alternative' ? alternative! : original;
+  const moment = stateAt(scenario, run, cursor);
+  const branch = useMemo(() => {
+    if (!alternative || lane !== 'alternative') return undefined;
+    const c = compare(scenario, original, alternative);
+    return { gone: c.closedPaths, added: c.openedPaths, altered: c.alteredPaths.map((p) => p.edge) };
+  }, [scenario, original, alternative, lane]);
   const active = effects.find((e) => e.id === effect);
-  const solved = !!progress.conclusion && !!judge(scenario, progress.links, progress.conclusion)?.accepted;
+  const solved = isSolved(scenario, progress);
   const waiting = Object.fromEntries(scenario.nodes.map((n) => [n.id, scenario.evidence.filter((e) => e.node === n.id && !progress.examined.includes(e.id) && isUnlocked(scenario, e, progress.examined)).length]));
 
   const decide = (next: Decision) => {
@@ -69,6 +82,7 @@ export function CaseView({ scenario, tab }: { scenario: Scenario; tab: CaseTab }
         </nav>
       </header>
 
+      <Guide scenario={scenario} tab={tab} onExamine={(id) => select({ kind: 'node', id })} onDecide={() => setSide('settings')} />
       {tab === 'universe' && (
         <div className="workbench">
           <div className="stage">
@@ -86,7 +100,7 @@ export function CaseView({ scenario, tab }: { scenario: Scenario; tab: CaseTab }
               <Legend scenario={scenario} />
             </div>
             {asList ? <GraphList scenario={scenario} moment={moment} onSelect={select} />
-              : <Graph scenario={scenario} moment={moment} selected={selected} onSelect={select} waiting={waiting}
+              : <Graph scenario={scenario} moment={moment} selected={selected} onSelect={select} waiting={waiting} branch={branch}
                   highlight={active && { edge: active.edge, node: active.node ?? (active.edge ? undefined : scenario.events.find((e) => e.id === active.event)?.node) }}
                   label={t('Data map. The List view gives the same information as text.', 'Veri haritası. Liste görünümü aynı bilgiyi metin olarak verir.')} />}
           </div>
@@ -97,8 +111,8 @@ export function CaseView({ scenario, tab }: { scenario: Scenario; tab: CaseTab }
               <button aria-pressed={side === 'effects'} onClick={() => setSide('effects')}>{t('Ripples', 'Etkiler')}{alternative && ` ${effects.filter((e) => e.kind !== 'outcomeKept').length}`}</button>
             </div>
             <div className="side-body" ref={sideBody}>
-              {side === 'details' && (selected ? <DetailPanel scenario={scenario} moment={moment} selected={selected} onSelect={select} onSettings={() => setSide('settings')} />
-                : <Briefing scenario={scenario} waiting={waiting} onSelect={select} onSettings={() => setSide('settings')} />)}
+              {side === 'details' && (selected ? <DetailPanel scenario={scenario} run={run} moment={moment} selected={selected} onSelect={select} onSettings={() => setSide('settings')} />
+                : <Briefing scenario={scenario} />)}
               {side === 'settings' && (
                 <>
                   <h2>{t('What if it had been set differently?', 'Ayarlar farklı olsaydı ne olurdu?')}</h2>
@@ -132,33 +146,15 @@ export function CaseView({ scenario, tab }: { scenario: Scenario; tab: CaseTab }
   );
 }
 
-interface BriefingProps { scenario: Scenario; waiting: Record<string, number>; onSelect: (s: Selection) => void; onSettings: () => void }
-
-function Briefing({ scenario, waiting, onSelect, onSettings }: BriefingProps) {
-  const { t, tx, progressOf } = useApp();
-  const progress = progressOf(scenario);
-  const next = scenario.nodes.find((n) => waiting[n.id]);
+function Briefing({ scenario }: { scenario: Scenario }) {
+  const { t, tx, hints, setHints } = useApp();
   return (
     <div className="briefing">
       <h2>{t('The case', 'Vaka')}</h2>
       <p>{tx(scenario.description)}</p>
-      <h3>{t('Your next step', 'Sıradaki adımın')}</h3>
-      {next ? (
-        <>
-          <p>{t(`Numbered tags on the map mark evidence. There is some at “${tx(next.label)}”.`, `Haritadaki numaralı etiketler kanıtları gösterir. “${tx(next.label)}” düğümünde kanıt var.`)}</p>
-          <button className="primary" onClick={() => onSelect({ kind: 'node', id: next.id })}>{t(`Look at ${tx(next.label)}`, `İncele: ${tx(next.label)}`)}</button>
-        </>
-      ) : !progress.conclusion ? (
-        <>
-          <p>{t('You have examined every card. Connect them to the explanations they speak for or against.', 'Bütün kartları inceledin. Şimdi onları destekledikleri ya da çürüttükleri açıklamalara bağla.')}</p>
-          <a className="button primary" href={`#/case/${encodeURIComponent(scenario.id)}/board`}>{t('Open the evidence board', 'Kanıt panosunu aç')}</a>
-        </>
-      ) : (
-        <>
-          <p>{t('Now go back in time: which single decision would have changed the outcome?', 'Şimdi zamanda geri git: hangi tek karar sonucu değiştirirdi?')}</p>
-          <button className="primary" onClick={onSettings}>{t('Change a decision', 'Bir kararı değiştir')}</button>
-        </>
-      )}
+      <h3>{t('Around the map', 'Harita üzerinde')}</h3>
+      <p>{t('Select a node to see what it received, what it can read and what it keeps. Select a line to see what travels on it. The timeline moves everything to another moment.', 'Bir düğümü seçince ne aldığını, neyi okuyabildiğini ve neyi sakladığını görürsün. Bir çizgiyi seçince üzerinden ne geçtiği açılır. Zaman çizelgesi her şeyi başka bir ana taşır.')}</p>
+      {!hints && <button onClick={() => setHints(true)}>{t('Show tips again', 'İpuçlarını yeniden göster')}</button>}
     </div>
   );
 }
