@@ -69,7 +69,7 @@ for (const [name, lang, viewport] of [
     expect(problems).toEqual([]);
   });
 
-test('the main journey works with the keyboard alone', async ({ page }) => {
+test('the main journey works with the keyboard alone', async ({ page, browserName }) => {
   const press = async (locator: ReturnType<Page['locator']>) => {
     // Reach it with Tab, as a keyboard user would, rather than focusing it by script.
     for (let i = 0; i < 90; i++) {
@@ -78,10 +78,16 @@ test('the main journey works with the keyboard alone', async ({ page }) => {
     }
     throw new Error('not reachable with Tab');
   };
+  // Safari leaves links out of the Tab order unless its user turns them on, so only there they get focus directly.
+  const follow = async (locator: ReturnType<Page['locator']>) => {
+    if (browserName !== 'webkit') return press(locator);
+    await locator.focus();
+    await page.keyboard.press('Enter');
+  };
   await page.goto('/');
-  await press(page.getByRole('link', { name: 'Start investigation' }));
+  await follow(page.getByRole('link', { name: 'Start investigation' }));
   await expect(page).toHaveURL(/universe/);
-  await press(page.getByRole('link', { name: 'Evidence board' }));
+  await follow(page.getByRole('link', { name: 'Evidence board' }));
   for (let i = 0; i < 6; i++) await press(page.locator('.cards').getByRole('button', { name: 'Examine', exact: true }).first());
   for (const id of ['E2', 'E6']) {
     await press(page.locator(`[data-card="${id}"]`).getByRole('button', { name: 'Connect', exact: true }));

@@ -14,7 +14,8 @@
     "lint": "oxlint --deny-warnings",
     "test": "vitest run",
     "test:watch": "vitest",
-    "test:e2e": "npm run build && playwright test",
+    "test:e2e": "npm run build && playwright test --project=chromium",
+    "test:browsers": "npm run build && playwright test",
     "check:dist": "node scripts/check-dist.mjs",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview"
