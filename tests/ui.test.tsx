@@ -4,6 +4,7 @@ import { AppProvider } from '../src/AppContext';
 import { emptyProgress, emptySaved } from '../src/data/progress';
 import { SCENARIOS } from '../src/data/scenarios';
 import { SOURCE_IDS } from '../src/data/sources';
+import { simulate } from '../src/engine/eventEngine';
 import { validateScenario } from '../src/engine/scenarioValidator';
 import type { Lang } from '../src/engine/types';
 import { CaseView, type CaseTab } from '../src/features/cases/CaseView';
@@ -32,6 +33,12 @@ describe('screens render', () => {
       }
     });
   }
+  it('the still preview ends on an event that really happened', () => {
+    const still = renderToStaticMarkup(<AppProvider initial={{ ...emptySaved(), motion: false }}><Home /></AppProvider>);
+    const caption = still.match(/class="caption"><time>([^<]+)/)?.[1];
+    const last = simulate(SCENARIOS[0]).results.findLast((r) => r.occurred)!;
+    expect(caption).toBe(SCENARIOS[0].events[last.index].time);
+  });
   it('default language is English', () => expect(render(<Home />)).toContain('Digital Trace Investigation Lab'));
 });
 
