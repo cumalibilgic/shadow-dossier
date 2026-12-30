@@ -5,11 +5,14 @@ Contributions in English or Turkish are welcome.
 ## Before you open a pull request
 
 ```bash
+npm run lint
 npm test
-npm run build
+npm run test:e2e
 ```
 
-Both also run in CI.
+`test:e2e` builds the site and plays it in a real browser. It needs one with `npx playwright install chromium`, or an installed Chrome with the environment variable `PLAYWRIGHT_CHANNEL=chrome`. CI runs the same checks.
+
+Keep pull requests small, and use short commit messages such as `fix(board): keep focus after unlinking`. Report security problems as described in [SECURITY.md](SECURITY.md).
 
 ## Ground rules
 
@@ -32,28 +35,7 @@ Write both languages where the text is used: `t('Report', 'Rapor')`. Case text u
 3. Turn every text into `{ "en": "…", "tr": "…" }`.
 4. Run `npm test`. Validation messages name the exact field.
 
-### Main fields
-
-| Field | Notes |
-| --- | --- |
-| `nodes` | `kind`: `person`, `device`, `app`, `website`, `server`, `cloud` or `thirdparty`. Position: `x` 0–1000, `y` 0–620. |
-| `dataTypes` | `glyph`: `circle`, `square`, `diamond`, `triangle`, `bar` or `cross`. |
-| `settings` | On/off by default; add `options` for several choices. |
-| `edges` | `when` decides whether the path is open. `protection`: `encrypted`, `plain`, `unknown` or `local`. In `carries`, `readable` says whether the receiver can read the data. |
-| `events` | In time order. `requires` lists earlier events this one depends on. `set` changes a setting. `traces` records what a node handles (`transient`) or keeps (`persistent`). |
-| `evidence` | `stage` controls when a card opens. `event` must point at something that happens in the original timeline. |
-| `hypotheses` | `supportedBy` and `contradictedBy` are lists of card combinations. Any one complete combination is enough. Leave both empty for an explanation that cannot be settled. |
-| `relations` | Pairs of cards the model links, and why. |
-| `outcomes` | Functions people care about, and the events that provide them. |
-
-Conditions can be combined:
-
-```json
-{ "all": [
-  { "setting": "https", "equals": true },
-  { "not": { "setting": "session", "equals": false } }
-] }
-```
+The fields, conditions and limits are described in [docs/scenario-format.md](docs/scenario-format.md), the rules of the simulation in [docs/simulation-rules.md](docs/simulation-rules.md), and the code structure in [docs/architecture.md](docs/architecture.md).
 
 ### Checklist for a good case
 

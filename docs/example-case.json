@@ -1,0 +1,44 @@
+{
+  "schemaVersion": 1,
+  "id": "holiday-photo",
+  "number": "X01",
+  "title": { "en": "The Holiday Photo", "tr": "Tatil Fotoğrafı" },
+  "description": { "en": "Selin posted a photo of a cup of tea. A stranger replied with the name of her village.", "tr": "Selin bir çay bardağının fotoğrafını paylaştı. Bir yabancı, kaldığı köyün adını yazdı." },
+  "question": { "en": "How did a photo of a cup reveal a place?", "tr": "Bir bardak fotoğrafı bir yeri nasıl ele verdi?" },
+  "topic": { "en": "Photo metadata", "tr": "Fotoğraf üst verisi" },
+  "minutes": 4,
+  "difficulty": 1,
+  "dataTypes": [
+    { "id": "image", "label": { "en": "Image", "tr": "Görüntü" }, "glyph": "square" },
+    { "id": "place", "label": { "en": "Place stored in the photo", "tr": "Fotoğrafta kayıtlı yer" }, "glyph": "diamond" }
+  ],
+  "settings": [
+    { "id": "keepPlace", "label": { "en": "Keep the place in photos", "tr": "Fotoğraflarda yeri sakla" }, "description": { "en": "The camera writes the place into every photo file.", "tr": "Kamera, her fotoğraf dosyasına çekildiği yeri yazar." }, "default": true }
+  ],
+  "nodes": [
+    { "id": "phone", "kind": "device", "x": 200, "y": 300, "label": { "en": "Selin’s phone", "tr": "Selin’in telefonu" }, "role": { "en": "Takes the photo.", "tr": "Fotoğrafı çeker." } },
+    { "id": "board", "kind": "website", "x": 750, "y": 300, "label": { "en": "Photo board", "tr": "Fotoğraf panosu" }, "role": { "en": "Publishes files exactly as they arrive.", "tr": "Dosyaları geldiği gibi yayımlar." } }
+  ],
+  "edges": [
+    {
+      "id": "upload", "from": "phone", "to": "board", "label": { "en": "Upload", "tr": "Yükleme" }, "protection": "encrypted", "bend": 30,
+      "carries": [{ "type": "image" }, { "type": "place", "when": { "setting": "keepPlace", "equals": true } }]
+    }
+  ],
+  "events": [
+    { "id": "shoot", "time": "16:00", "kind": "user", "node": "phone", "title": { "en": "Selin takes a photo", "tr": "Selin bir fotoğraf çeker" }, "detail": { "en": "Only a cup is visible.", "tr": "Yalnızca bir bardak görünür." } },
+    { "id": "post", "time": "16:05", "kind": "transfer", "edge": "upload", "node": "phone", "requires": ["shoot"], "title": { "en": "The photo is uploaded", "tr": "Fotoğraf yüklenir" }, "detail": { "en": "The file goes up as it is.", "tr": "Dosya olduğu gibi gönderilir." }, "traces": [{ "node": "board", "type": "image", "persistence": "persistent" }] },
+    { "id": "show-place", "time": "16:06", "kind": "process", "node": "board", "requires": ["post"], "when": { "setting": "keepPlace", "equals": true }, "title": { "en": "The board shows the place", "tr": "Pano yeri gösterir" }, "detail": { "en": "It reads the place from the file.", "tr": "Yeri dosyadan okur." }, "traces": [{ "node": "board", "type": "place", "persistence": "persistent" }] }
+  ],
+  "evidence": [
+    { "id": "E1", "stage": 1, "time": "16:05", "node": "phone", "event": "post", "source": { "en": "Photo file", "tr": "Fotoğraf dosyası" }, "title": { "en": "A place in the file", "tr": "Dosyada bir yer" }, "observation": { "en": "The file lists a village next to the date.", "tr": "Dosyada tarihin yanında bir köy adı var." }, "supports": ["H1"], "contradicts": [] },
+    { "id": "E2", "stage": 1, "time": "16:06", "node": "board", "event": "show-place", "source": { "en": "Photo page", "tr": "Fotoğraf sayfası" }, "title": { "en": "“Taken in Karaçamlı”", "tr": "“Karaçamlı’da çekildi”" }, "observation": { "en": "The page prints the same village under the photo.", "tr": "Sayfa, fotoğrafın altında aynı köyü yazıyor." }, "supports": ["H1"], "contradicts": ["H2"] }
+  ],
+  "relations": [{ "between": ["E1", "E2"], "why": { "en": "The page repeats what the file contains.", "tr": "Sayfa, dosyanın içindekini yineler." } }],
+  "hypotheses": [
+    { "id": "H1", "statement": { "en": "The file carried the place", "tr": "Yeri dosya taşıdı" }, "supportedBy": [["E1", "E2"]], "contradictedBy": [], "explain": { "supported": { "en": "The place was in the file and the page printed it.", "tr": "Yer dosyadaydı ve sayfa onu yazdı." }, "insufficient": { "en": "Compare the file with the page.", "tr": "Dosyayı sayfayla karşılaştır." } } },
+    { "id": "H2", "statement": { "en": "Someone recognised the cup", "tr": "Biri bardağı tanıdı" }, "supportedBy": [], "contradictedBy": [["E2"]], "explain": { "contradicted": { "en": "The page itself names the village.", "tr": "Köyün adını sayfanın kendisi yazıyor." }, "insufficient": { "en": "Look at the page the stranger saw.", "tr": "Yabancının gördüğü sayfaya bak." } } }
+  ],
+  "outcomes": [{ "id": "shared", "label": { "en": "Sharing the photo", "tr": "Fotoğrafı paylaşma" }, "anyOf": ["post"] }],
+  "sources": []
+}

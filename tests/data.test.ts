@@ -50,6 +50,18 @@ describe('built-in cases', () => {
   });
 });
 
+describe('documentation', () => {
+  it('ships an example case that the validator accepts and the engine can play', () => {
+    const r = parseScenario(readFileSync('docs/example-case.json', 'utf8'), SOURCE_IDS);
+    expect(r.ok ? [] : r.errors).toEqual([]);
+    if (r.ok) expect(simulate(r.scenario).results.every((x) => x.occurred)).toBe(true);
+  });
+  it('states the limits the validator applies', () => {
+    const text = readFileSync('docs/scenario-format.md', 'utf8');
+    expect(text).toContain(`${LIMITS.fileBytes / 1024} KB, a list up to ${LIMITS.items} items, a text up to ${LIMITS.text} characters, and conditions ${LIMITS.depth} levels`);
+  });
+});
+
 describe('import validation', () => {
   it('rejects broken JSON, wrong shapes and oversized files with a readable message', () => {
     for (const text of ['{', '[]', '"x"', 'null', ' '.repeat(LIMITS.fileBytes + 1)]) {
