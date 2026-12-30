@@ -117,7 +117,7 @@ input[type='range'], input[type='checkbox'] { accent-color: var(--cyan); }
 .tabs a[aria-current] { color: var(--warm); background: var(--ink-2); border-color: var(--line); }
 .workbench { display: grid; grid-template-columns: minmax(0, 1fr) 23.5rem; grid-template-rows: minmax(26rem, calc(100dvh - 24.5rem)) auto; }
 .stage { position: relative; min-width: 0; display: flex; flex-direction: column; background: #0e1b31; }
-.stage-bar { display: flex; flex-wrap: wrap; gap: .6rem; padding: .7rem clamp(1rem, 2.5vw, 2.5rem) 0; align-items: center; position: relative; z-index: 2; }
+.stage-bar { display: flex; flex-wrap: wrap; gap: .6rem; padding: .7rem 11rem 0 clamp(1rem, 2.5vw, 2.5rem); align-items: center; position: relative; z-index: 2; }
 .side { display: flex; flex-direction: column; min-height: 0; border-inline-start: 1px solid var(--line); background: var(--ink-2); }
 .side-tabs { display: grid; grid-template-columns: repeat(3, 1fr); border-bottom: 1px solid var(--line); }
 .side-tabs button { border: 0; border-radius: 0; background: none; color: var(--muted); border-bottom: 3px solid transparent; min-height: 2.9rem; padding-inline: .4rem; }
@@ -185,7 +185,8 @@ input[type='range'], input[type='checkbox'] { accent-color: var(--cyan); }
 .shelf .glyph.sealed { fill: var(--ink); }
 .tag path { fill: var(--amber); }
 .graph .tag text { fill: #2a1a00; font-size: 16px; font-weight: 800; }
-.zoom { position: absolute; right: .9rem; bottom: .9rem; display: flex; gap: .35rem; }
+/* Sits in the free end of the stage bar, so it can never cover the map. */
+.zoom { position: absolute; right: .9rem; bottom: 100%; z-index: 3; display: flex; gap: .35rem; }
 .zoom button { min-width: 2.5rem; padding: 0 .6rem; font-size: 1.1rem; }
 .legend { position: relative; }
 .legend summary { cursor: pointer; color: var(--muted); font-weight: 600; padding: .35rem .5rem; }

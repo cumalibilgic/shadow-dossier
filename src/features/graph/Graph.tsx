@@ -166,9 +166,9 @@ export function Graph({ scenario, moment, selected, onSelect, highlight, waiting
       </svg>
       {!compact && (
         <div className="zoom" role="group" aria-label={t('Zoom', 'Yakınlaştırma')}>
-          <button onClick={() => zoom(1.35)} disabled={view.k >= 3} aria-label={t('Zoom in', 'Yakınlaştır')}>+</button>
-          <button onClick={() => zoom(1 / 1.35)} disabled={view.k <= 1} aria-label={t('Zoom out', 'Uzaklaştır')}>−</button>
           {view.k > 1 && <button onClick={() => setView({ k: 1, x: 0, y: 0 })}>{t('Fit', 'Sığdır')}</button>}
+          <button onClick={() => zoom(1 / 1.35)} disabled={view.k <= 1} aria-label={t('Zoom out', 'Uzaklaştır')}>−</button>
+          <button onClick={() => zoom(1.35)} disabled={view.k >= 3} aria-label={t('Zoom in', 'Yakınlaştır')}>+</button>
         </div>
       )}
     </div>
