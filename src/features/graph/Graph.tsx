@@ -17,11 +17,13 @@ interface Props {
   highlight?: { edge?: string; node?: string } | null;
   /** Evidence cards still waiting to be examined, per node. */
   waiting?: Record<string, number>;
+  /** Connections that differ from the original timeline. */
+  branch?: { gone: string[]; added: string[]; altered: string[] };
   label: string;
   compact?: boolean;
 }
 
-export function Graph({ scenario, moment, selected, onSelect, highlight, waiting = {}, label, compact }: Props) {
+export function Graph({ scenario, moment, selected, onSelect, highlight, waiting = {}, branch, label, compact }: Props) {
   const { t, tx, lang, motion } = useApp();
   const narrow = useMedia('(max-width: 760px)');
   const portrait = narrow && !compact;
@@ -54,6 +56,18 @@ export function Graph({ scenario, moment, selected, onSelect, highlight, waiting
     el.addEventListener('wheel', wheel, { passive: false });
     return () => el.removeEventListener('wheel', wheel);
   });
+
+  // Shapes that cannot be seen should not cost anything.
+  useEffect(() => {
+    const el = svg.current;
+    if (!el || !motion || typeof IntersectionObserver === 'undefined') return;
+    const observer = new IntersectionObserver(([entry]) => (entry.isIntersecting ? el.unpauseAnimations() : el.pauseAnimations()));
+    observer.observe(el);
+    return () => {
+      observer.disconnect();
+      el.unpauseAnimations();
+    };
+  }, [motion]);
 
   const down = (e: PointerEvent) => {
     if (!compact && view.k > 1) drag.current = { x: e.clientX, y: e.clientY, moved: false };
@@ -109,19 +123,22 @@ export function Graph({ scenario, moment, selected, onSelect, highlight, waiting
             const lit = isSelected || highlight?.edge === edge.id;
             const flowing = state.open && state.uses > 0;
             const showLabel = !compact && (lit || state.current || hover === edge.id);
-            const name = `${tx(from.label)} → ${tx(to.label)}: ${tx(edge.label)}, ${statusText(state.status, lang)}`;
+            const change = branch?.gone.includes(edge.id) ? 'gone' : branch?.added.includes(edge.id) ? 'added' : branch?.altered.includes(edge.id) ? 'altered' : null;
+            const changeText = change && { gone: t('no longer used in this branch', 'bu dalda artık kullanılmıyor'), added: t('new in this branch', 'bu dalda yeni'), altered: t('different in this branch', 'bu dalda farklı') }[change];
+            const aside = selected?.kind === 'node' && selected.id !== edge.from && selected.id !== edge.to;
+            const name = [`${tx(from.label)} → ${tx(to.label)}: ${tx(edge.label)}`, statusText(state.status, lang), changeText].filter(Boolean).join(', ');
             return (
-              <g key={edge.id} className={`edge ${state.status}${flowing ? ' used' : ''}${state.current ? ' current' : ''}${lit ? ' lit' : ''}`}
-                onPointerEnter={() => setHover(edge.id)} onPointerLeave={() => setHover(null)}
+              <g key={edge.id} className={`edge ${state.status}${flowing ? ' used' : ''}${state.current ? ' current' : ''}${lit ? ' lit' : ''}${aside ? ' aside' : ''}`}
+                onPointerEnter={() => setHover(edge.id)} onPointerLeave={() => setHover(null)} onFocus={() => setHover(edge.id)} onBlur={() => setHover(null)}
                 {...pressable({ kind: 'edge', id: edge.id }, name)}>
                 <path className="halo" d={path.d} />
                 <path className="core" d={path.d} />
                 {state.open && <path className="tip" d="M-7-6 3 0-7 6" transform={`translate(${tip.x} ${tip.y}) rotate(${path.angle(0.86)})`} />}
-                {flowing && state.carries.flatMap((c, i) => {
+                {flowing && state.moved.flatMap((c, i) => {
                   const count = state.current ? 2 : 1;
                   const duration = (state.current ? 2.2 : 6) * Math.max(0.7, path.length / 300);
                   return Array.from({ length: count }, (_, j) => {
-                    const phase = (i / state.carries.length + j / count + 0.1) % 1;
+                    const phase = (i / state.moved.length + j / count + 0.1) % 1;
                     const still = path.at(0.2 + phase * 0.55);
                     return (
                       <g key={`${c.type}${j}${motion}`} className="particle" transform={motion ? undefined : `translate(${still.x} ${still.y})`}>
@@ -133,6 +150,7 @@ export function Graph({ scenario, moment, selected, onSelect, highlight, waiting
                 })}
                 <g transform={`translate(${mid.x} ${mid.y})`}>
                   <StatusMark status={state.status} />
+                  {change && <g className={`change ${change}`} transform="translate(17 -12)"><rect x="-9" y="-9" width="18" height="18" rx="3" /><path d={{ gone: 'M-5 0h10', added: 'M-5 0h10M0-5v10', altered: 'M-5 2c2-6 4-6 5-2s3 4 5-2' }[change]} /></g>}
                   {showLabel && <text className="edge-label" y={-19}>{tx(edge.label)}</text>}
                 </g>
                 {interactive && <path className="hit" d={path.d} />}

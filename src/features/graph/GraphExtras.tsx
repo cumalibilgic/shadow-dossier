@@ -31,7 +31,8 @@ export function GraphList({ scenario, moment, onSelect }: { scenario: Scenario; 
           <li key={e.id} className={state.current ? 'current' : ''}>
             <button className="linklike" onClick={() => onSelect({ kind: 'edge', id: e.id })}><strong>{label(e.from)} → {label(e.to)}</strong></button>
             <p><InlineStatus status={state.status} /> {tx(e.label)}: {statusText(state.status, lang)}. {state.current ? t('In use at this moment.', 'Şu anda kullanılıyor.') : state.uses ? t(`Used ${state.uses} time(s) so far.`, `Şimdiye kadar ${state.uses} kez kullanıldı.`) : t('Not used so far.', 'Henüz kullanılmadı.')}</p>
-            {state.open && <DataList scenario={scenario} items={state.carries} />}
+            {state.uses > 0 ? <><p className="small muted">{t('Last transfer carried', 'Son aktarımın taşıdığı')}</p><DataList scenario={scenario} items={state.moved} /></>
+              : state.open && <><p className="small muted">{t('Would carry', 'Kullanılırsa taşıyacağı')}</p><DataList scenario={scenario} items={state.carries} /></>}
           </li>
         );
       })}
@@ -51,7 +52,8 @@ export function Legend({ scenario }: { scenario: Scenario }) {
           <li>{t('A filled shape can be read by whoever receives it. A hollow one cannot.', 'İçi dolu şekli alan taraf okuyabilir, içi boş olanı okuyamaz.')}</li>
           <li>{t('Large, fast shapes move now. Small, slow ones mark paths used earlier.', 'Büyük ve hızlı şekiller şu anki aktarımdır; küçük ve yavaş olanlar daha önce kullanılan yolları gösterir.')}</li>
           <li>{t('Shapes on a shelf above a node are data it keeps.', 'Bir düğümün üstündeki rafta duran şekiller, sakladığı verilerdir.')}</li>
-          <li>{t('Each ring around a node is one kind of data it can read.', 'Düğümün çevresindeki her halka, okuyabildiği bir veri türüdür.')}</li>
+          <li>{t('In an alternative timeline a small square marks a connection that is gone (−), new (+) or different (~).', 'Alternatif zaman çizelgesinde küçük kare, kalkan (−), yeni (+) ya da değişen (~) bağlantıyı gösterir.')}</li>
+          <li>{t('Each ring around a node is one kind of data it could read under the current settings.', 'Düğümün çevresindeki her halka, geçerli ayarlarla okuyabileceği bir veri türüdür.')}</li>
         </ul>
       </div>
     </details>
