@@ -2,7 +2,7 @@
 
 **Digital Trace Investigation Lab.** Every digital decision leaves a trace.
 
-[Türkçe README](README.tr.md)
+**[Open the live site](https://cumalibilgic.github.io/shadow-dossier/)** · [Türkçe README](README.tr.md)
 
 Shadow Dossier turns digital privacy into detective work. You open a fictional case, follow data across a live map, connect evidence to explanations, then go back in time, change one decision and see what would have happened instead.
 

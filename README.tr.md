@@ -2,7 +2,7 @@
 
 **Dijital İz Araştırma Laboratuvarı.** Her dijital karar bir iz bırakır.
 
-[English README](README.md)
+**[Canlı siteyi aç](https://cumalibilgic.github.io/shadow-dossier/)** · [English README](README.md)
 
 > *In short: Shadow Dossier is an open-source, browser-only lab where you investigate fictional digital-privacy cases, follow the data and replay past decisions.*
 
