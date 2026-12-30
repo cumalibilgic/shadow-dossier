@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState, type PointerEvent } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent } from 'react';
 import { useApp, useMedia } from '../../AppContext';
 import { evaluateHypothesis, judge, linkedEvidence, linkMeaning, toggleLink, type HypothesisStatus, type LinkMeaning } from '../../engine/evidenceEvaluator';
 import { statusLabel } from '../../engine/reportGenerator';
@@ -8,7 +8,7 @@ import { EvidenceCard } from './EvidenceCard';
 const STATUS_SIGN: Record<HypothesisStatus, string> = { unexamined: '·', insufficient: '?', supported: '+', contradicted: '×' };
 
 export function Board({ scenario }: { scenario: Scenario }) {
-  const { t, tx, lang, progressOf, updateProgress } = useApp();
+  const { t, tx, lang, motion, progressOf, updateProgress } = useApp();
   const progress = progressOf(scenario);
   const { links, positions } = progress;
   const wide = useMedia('(min-width: 1000px)');
@@ -17,6 +17,16 @@ export function Board({ scenario }: { scenario: Scenario }) {
   const [lines, setLines] = useState<{ key: string; d: string; meaning: LinkMeaning }[]>([]);
   const [live, setLive] = useState<{ id: string; x: number; y: number } | null>(null);
   const board = useRef<HTMLDivElement>(null);
+  const verdictHeading = useRef<HTMLHeadingElement>(null);
+  const [judged, setJudged] = useState(0);
+  /** For when the pressed button is about to disappear. */
+  const focusCard = (id: string) => board.current?.querySelector<HTMLElement>(`[data-card="${CSS.escape(id)}"] h3`)?.focus();
+  // The verdict appears above the board, so bring the reader and the keyboard to it.
+  useEffect(() => {
+    if (!judged) return;
+    verdictHeading.current?.focus({ preventScroll: true });
+    scrollTo({ top: 0, behavior: motion ? 'smooth' : 'auto' });
+  }, [judged]);
   const grab = useRef<{ id: string; x: number; y: number; ox: number; oy: number } | null>(null);
 
   const cardTitle = (id: string) => {
@@ -60,7 +70,12 @@ export function Board({ scenario }: { scenario: Scenario }) {
     setLast(exists ? null : link);
     setFrom(null);
   };
-  const unlink = (l: Link) => {
+  const cancel = () => {
+    if (from) focusCard(from);
+    setFrom(null);
+  };
+  const unlink = (l: Link, card: string) => {
+    focusCard(card);
     updateProgress(scenario, (p) => ({ ...p, links: toggleLink(p.links, l.from, l.to), conclusion: null }));
     setLast(null);
   };
@@ -98,7 +113,7 @@ export function Board({ scenario }: { scenario: Scenario }) {
       {list.map((l) => {
         const other = l.from === self ? l.to : l.from;
         const { meaning } = linkMeaning(scenario, l);
-        return <li key={`${l.from}${l.to}`} className={meaning}><span>{scenario.evidence.some((e) => e.id === other) ? other : cardTitle(other)}: {meaningLabel(meaning, t)}</span><button aria-label={t(`Remove link to ${cardTitle(other)}`, `Bağlantıyı kaldır: ${cardTitle(other)}`)} onClick={() => unlink(l)}>×</button></li>;
+        return <li key={`${l.from}${l.to}`} className={meaning}><span>{scenario.evidence.some((e) => e.id === other) ? other : cardTitle(other)}: {meaningLabel(meaning, t)}</span><button aria-label={t(`Remove link to ${cardTitle(other)}`, `Bağlantıyı kaldır: ${cardTitle(other)}`)} onClick={() => unlink(l, self)}>×</button></li>;
       })}
     </ul>
   );
@@ -108,10 +123,10 @@ export function Board({ scenario }: { scenario: Scenario }) {
   const route = `#/case/${encodeURIComponent(scenario.id)}`;
 
   return (
-    <div className="board-page">
+    <div className="board-page" onKeyDown={(e) => { if (e.key === 'Escape' && from) cancel(); }}>
       <div className="board-guide" role="status">
         {from ? (
-          <><p>{t(`What does ${cardTitle(from)} relate to? Pick another card or an explanation.`, `${cardTitle(from)} neyle ilgili? Başka bir kart ya da bir açıklama seç.`)}</p><button onClick={() => setFrom(null)}>{t('Cancel', 'Vazgeç')}</button></>
+          <><p>{t(`What does ${cardTitle(from)} relate to? Pick another card or an explanation.`, `${cardTitle(from)} neyle ilgili? Başka bir kart ya da bir açıklama seç.`)}</p><button onClick={cancel}>{t('Cancel', 'Vazgeç')}</button></>
         ) : last && lastMeaning ? (
           <p><b>{cardTitle(last.from)} ↔ {cardTitle(last.to)}.</b> {lastMeaning.why ? tx(lastMeaning.why) : meaningText(lastMeaning.meaning, t)}</p>
         ) : (
@@ -120,8 +135,8 @@ export function Board({ scenario }: { scenario: Scenario }) {
       </div>
 
       {verdict && (
-        <section className={`verdict ${verdict.accepted ? 'accepted' : 'rejected'}`} aria-live="polite">
-          <h2>{verdict.accepted ? t('Your evidence holds up', 'Kanıtların bu sonucu taşıyor') : verdict.evaluation.status === 'contradicted' ? t('Your own evidence speaks against this', 'Kendi kanıtların bununla çelişiyor') : t('Not proven yet', 'Henüz kanıtlanmadı')}</h2>
+        <section className={`verdict ${verdict.accepted ? 'accepted' : 'rejected'}`} aria-label={t('Verdict', 'Değerlendirme')}>
+          <h2 ref={verdictHeading} tabIndex={-1}>{verdict.accepted ? t('Your evidence holds up', 'Kanıtların bu sonucu taşıyor') : verdict.evaluation.status === 'contradicted' ? t('Your own evidence speaks against this', 'Kendi kanıtların bununla çelişiyor') : t('Not proven yet', 'Henüz kanıtlanmadı')}</h2>
           <p>{tx(verdict.explanation)}</p>
           {verdict.accepted && verdict.stillOpen.length > 0 && <><h3>{t('Not ruled out by what you connected', 'Bağladığın kanıtların elemediği')}</h3><ul>{verdict.stillOpen.map((id) => <li key={id}>{cardTitle(id)}</li>)}</ul></>}
           {verdict.accepted && <p className="actions"><a className="button primary" href={`${route}/compare`}>{t('Try a different decision', 'Farklı bir karar dene')}</a> <a className="button" href={`${route}/report`}>{t('Open the report', 'Raporu aç')}</a></p>}
@@ -139,7 +154,7 @@ export function Board({ scenario }: { scenario: Scenario }) {
                 <EvidenceCard scenario={scenario} evidence={e}>
                   {chips(links.filter((l) => (l.from === e.id || l.to === e.id) && scenario.evidence.some((x) => x.id === l.to)), e.id)}
                   {from && from !== e.id ? <button className="on-paper" onClick={() => connect(e.id)}>{t('Connect here', 'Buraya bağla')}</button>
-                    : !from && <button className="on-paper" onClick={() => { setFrom(e.id); setLast(null); }}>{t('Connect', 'Bağla')}</button>}
+                    : <button className="on-paper" onClick={() => { setFrom(from ? null : e.id); setLast(null); }}>{from ? t('Stop connecting', 'Bağlamayı bırak') : t('Connect', 'Bağla')}</button>}
                 </EvidenceCard>
               </div>
             );
@@ -153,13 +168,13 @@ export function Board({ scenario }: { scenario: Scenario }) {
             const against = scenario.evidence.filter((x) => progress.examined.includes(x.id) && !linked.includes(x.id) && x.contradicts.includes(h.id));
             return (
               <article key={h.id} data-card={h.id} className={`hypothesis ${e.status}`}>
-                <h3>{tx(h.statement)}</h3>
+                <h3 tabIndex={-1}>{tx(h.statement)}</h3>
                 <p className="status"><span aria-hidden="true">{STATUS_SIGN[e.status]}</span> {statusLabel(e.status, lang)}</p>
                 {chips(links.filter((l) => l.to === h.id), h.id)}
                 {e.status === 'insufficient' && <p>{tx(h.explain.insufficient)}</p>}
                 {e.status === 'supported' && against.length > 0 && <p>{t('A card you have examined speaks against this, and you have not connected it.', 'İncelediğin bir kart bununla çelişiyor ama onu bağlamadın.')}</p>}
                 {from ? <button className="primary" onClick={() => connect(h.id)}>{linked.includes(from) ? t('Remove this link', 'Bu bağlantıyı kaldır') : t('Connect here', 'Buraya bağla')}</button>
-                  : <button disabled={!linked.length} onClick={() => { updateProgress(scenario, (p) => ({ ...p, conclusion: h.id })); scrollTo({ top: 0, behavior: 'smooth' }); }}>{t('This is my conclusion', 'Sonucum bu')}</button>}
+                  : <button disabled={!linked.length} onClick={() => { updateProgress(scenario, (p) => ({ ...p, conclusion: h.id })); setJudged((n) => n + 1); }}>{t('This is my conclusion', 'Sonucum bu')}</button>}
               </article>
             );
           })}
